@@ -33,6 +33,8 @@ jobs:
         env:
           # A project site is served from /<repo>/; without the prefix every asset 404s.
           VITE_BASE: /${{ github.event.repository.name }}/
+      # The built student page must not load nefas or the instructor's notes.
+      - run: node scripts/check-dist.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

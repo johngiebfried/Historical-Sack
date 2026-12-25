@@ -20,7 +20,7 @@ export const isDraft = sack.questions.some((q) => !q.approvedBy)
 /** The instructor's source notes: not in the student page's data, fetched only in preview. */
 let notes = null
 export function loadNotes() {
-  notes ??= import('../data/sack.json').then((m) => Object.fromEntries(m.default.questions.map((q) => [q.id, q.source])))
+  notes ??= import('../data/sack-notes.json').then((m) => m.default)
   return notes
 }
 export const regionNames = Object.fromEntries(Object.entries(sack.regions).map(([k, r]) => [k, r.name]))

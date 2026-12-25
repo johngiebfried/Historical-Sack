@@ -170,7 +170,7 @@ These follow the lessons in the siege handoff: whole runs, not just units, and c
 
 Each phase ends with something you can open and a test it must pass.
 
-**Where it stands:** phase 1 done and deployed. Phase 2 built: all 41 scenes pass the browser playthroughs (`npm run check:play`), and eight broken copies of the page are each caught. Still open for phase 2: the check on a real phone.
+**Where it stands:** phases 1 and 2 done and deployed; still open for phase 2, the check on a real phone. Phase 3 built: a simulated class of 30 runs end to end through the console in a browser (`npm run check:console`), with every number checked against arithmetic done in the test, and thirteen broken copies of the console are each caught. The sack order is typed or pasted from the siege's results screen until the siege can export it (§8, needs your OK).
 
 | Phase | Deliverable | Exit test |
 |---|---|---|

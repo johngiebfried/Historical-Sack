@@ -82,17 +82,27 @@ export function sackOrder(students) {
   return [...of('inside').sort(byRank), ...of('walls').sort(byRank), ...of('fama').sort(byFama), ...of('shipwrecked').sort(byFama)].map((s) => s.id)
 }
 
-/** Keep the order in step with the roster: computed, unless the GM has arranged it by hand. */
+/**
+ * Keep the order in step with the roster: computed, unless the GM has arranged
+ * it by hand. Whoever has already claimed stays at the front in the order they
+ * claimed, so a late arrival or a corrected fama can only reorder those still
+ * waiting.
+ */
 function withOrder(session) {
-  if (!session.orderEdited) return { ...session, order: sackOrder(session.students) }
   const ids = new Set(session.students.map((s) => s.id))
-  const kept = session.order.filter((id) => ids.has(id))
-  const added = sackOrder(session.students).filter((id) => !kept.includes(id))
-  return { ...session, order: [...kept, ...added] }
+  const claimed = [...new Set(session.claimLog.map((c) => c.student))].filter((id) => ids.has(id))
+  const computed = sackOrder(session.students)
+  let rest
+  if (!session.orderEdited) rest = computed
+  else {
+    const kept = session.order.filter((id) => ids.has(id))
+    rest = [...kept, ...computed.filter((id) => !kept.includes(id))]
+  }
+  return { ...session, order: [...claimed, ...rest.filter((id) => !claimed.includes(id))] }
 }
 
 export function resetOrder(session) {
-  return { ...session, order: sackOrder(session.students), orderEdited: false }
+  return withOrder({ ...session, orderEdited: false })
 }
 
 /** Move a student up (negative) or down (positive) the order. Claimed students stay put. */
@@ -124,7 +134,7 @@ export function parseOrder(text, session, roster) {
   const unmatched = []
   const ambiguous = []
   for (const line of lines) {
-    const plain = simplify(line).replace(/^\d+\s+(?=[a-z])/, '') // "1 Boniface..." or "1. Boniface..."
+    const plain = simplify(line).replace(/^\d+\s+(?=\S)/, '') // "1. Boniface...", or "2. 14" for character 14
     let hit = null
     const num = plain.match(/^(\d{1,2})$/)
     if (num) hit = pool.find((p) => !used.has(p.s.id) && p.s.characterId === Number(num[1]))

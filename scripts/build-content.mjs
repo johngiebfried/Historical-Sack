@@ -29,9 +29,12 @@ const student = {
     choices: q.choices.map((c) => without(c, INSTRUCTOR_ONLY.choice)),
   })),
 }
+// The instructor's source notes alone, for the student page's preview mode, so that page never imports the full data.
+const notes = Object.fromEntries(data.questions.map((q) => [q.id, q.source]))
 const outputs = [
   ['sack.json', JSON.stringify(data, null, 1) + '\n'],
   ['sack-student.json', JSON.stringify(student) + '\n'],
+  ['sack-notes.json', JSON.stringify(notes) + '\n'],
 ]
 
 if (process.argv.includes('--verify')) {
@@ -46,5 +49,5 @@ if (process.argv.includes('--verify')) {
   console.log(`build-content: data files match content (${data.questions.length} scenes)`)
 } else {
   for (const [name, json] of outputs) fs.writeFileSync(path.join(ROOT, 'src', 'data', name), json)
-  console.log(`build-content: wrote ${data.questions.length} scenes to src/data/sack.json and sack-student.json`)
+  console.log(`build-content: wrote ${data.questions.length} scenes to src/data/sack.json, sack-student.json and sack-notes.json`)
 }

@@ -26,6 +26,24 @@ function inside(poly, x, z) {
   return c
 }
 
+/** Where a point on the canvas falls in world units, for clicks. Matches the transform paint() uses. */
+export function toWorld(px, py, { W, H, view }) {
+  const scale = Math.min(W, H * 1.35) / view.span
+  return { x: view.cx + (px - W / 2) / scale, z: view.cz + (py - H / 2) / scale }
+}
+
+/** The region whose shape holds a world point, if any. */
+export function regionAt(map, x, z) {
+  for (const [k, reg] of Object.entries(map.regions)) {
+    const [rx, rz, tilt] = reg.shape
+    const dx = x - reg.centre[0], dz = z - reg.centre[1]
+    const c = Math.cos(-tilt), s = Math.sin(-tilt)
+    const u = dx * c - dz * s, v = dx * s + dz * c
+    if ((u * u) / (rx * rx) + (v * v) / (rz * rz) <= 1) return k
+  }
+  return null
+}
+
 export function createPainter(map, regionNames) {
   const geo = map.geo
   // A fixed scatter of houses inside the walls, the same on every draw.
@@ -37,7 +55,7 @@ export function createPainter(map, regionNames) {
     if (x > geo.landWall.x + 0.6 && inside(geo.peninsula, x, z)) houses.push([x, z, r()])
   }
 
-  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true }) {
+  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true, tint = 0.07, hover = null, overlay = null }) {
     const scale = Math.min(W, H * 1.35) / view.span
     const X = (x) => W / 2 + (x - view.cx) * scale
     const Y = (z) => H / 2 + (z - view.cz) * scale
@@ -127,10 +145,10 @@ export function createPainter(map, regionNames) {
     // Regions: the player's tinted and outlined; all named before a run starts.
     const big = Math.max(12, Math.min(20, scale * 1.6))
     for (const [k, reg] of Object.entries(map.regions)) {
-      const on = k === region
+      const on = k === region || k === hover
       const [rx, rz, tilt] = reg.shape
       ctx.beginPath(); ctx.ellipse(X(reg.centre[0]), Y(reg.centre[1]), scale * rx, scale * rz, tilt, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(${reg.tint},${on ? 0.22 : 0.07})`; ctx.fill()
+      ctx.fillStyle = `rgba(${reg.tint},${on ? 0.22 : typeof tint === 'function' ? tint(k) : tint})`; ctx.fill()
       if (on) { ctx.setLineDash([5, 4]); ctx.strokeStyle = `rgba(${reg.tint},0.9)`; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]) }
     }
 
@@ -140,14 +158,19 @@ export function createPainter(map, regionNames) {
     }
     for (const w of map.waters) label(w.name, w.at[0], w.at[1], { size: big + (w.name.includes('Marmara') ? 2 : 0), italic: true, color: '#1e3b45' })
     for (const l of map.lands) label(l.name, l.at[0], l.at[1], { size: big - 1, italic: true })
+    // A place named like a region whose own label is showing is not named twice.
+    const regionLabels = new Set(Object.keys(map.regions).filter((k) => !region || k === region).map((k) => regionNames[k].replace(/^The /, '')))
     for (const p of map.places) {
+      if (regionLabels.has(p.name)) continue
       if (p.big) label(p.name, p.at[0], p.at[1], { size: big - 1 })
       else if (scale > 9) label(p.name, p.at[0], p.at[1], { size: big - 4, align: p.align ?? 'center' })
     }
     for (const [k, reg] of Object.entries(map.regions)) {
       if (region && k !== region) continue
-      label(regionNames[k].replace(/^The /, ''), reg.label[0], reg.label[1], { size: big + (k === region ? 3 : 0), color: k === region ? RUB : INK })
+      label(regionNames[k].replace(/^The /, ''), reg.label[0], reg.label[1], { size: big + (k === region || k === hover ? 3 : 0), color: k === region || k === hover ? RUB : INK })
     }
+    // Whatever the page lays over the plan (the console's claims, the class's sack), drawn with the same transform.
+    overlay?.({ ctx, X, Y, scale, label, big, t })
 
     // The route so far, the numbered stops, and the banner.
     if (route?.length) {
