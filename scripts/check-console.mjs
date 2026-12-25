@@ -443,7 +443,34 @@ const painted = await page.locator('.reveal-city canvas').evaluate((c) => { cons
 ok(painted > 0.9, `the city is drawn (${Math.round(painted * 100)}% painted)`)
 eq(await page.locator('.region-summary li').count(), 5, 'a line for every region')
 await noNames('city')
-await shot(page, 'console-reveal-city')
+// The debrief: a place clicked on the map, then one chosen from the list, each shows its student gloss and nothing for the instructor.
+{
+  const cv = page.locator('.reveal-city canvas')
+  const box = await cv.boundingBox()
+  const k = Math.min(box.width, box.height * 1.35) / 70
+  const tapId = 'G-5'
+  await page.mouse.click(box.x + box.width / 2 + (map.stops[tapId].x - 1.5) * k, box.y + box.height / 2 + (map.stops[tapId].z - 1.5) * k)
+  const read = async (id, how) => {
+    const q = data.questions.find((x) => x.id === id)
+    const panel = page.getByTestId('place-gloss')
+    await panel.waitFor({ timeout: 3000 }).catch(() => {})
+    const text = (await panel.count()) ? await panel.innerText() : ''
+    ok(text.includes(q.gloss ?? 'There is no note for this place yet.'), `debrief (${how}): ${id} shows its gloss`)
+    ok(text.includes(map.stops[id].label), `debrief (${how}): ${id} names its place`)
+    ok(!/nefas|source note|Status:|\bM:/i.test(text) && !text.includes(q.source.slice(0, 40)), `debrief (${how}): nothing for the instructor`)
+  }
+  await read(tapId, 'map')
+  await page.getByLabel('Read a place').selectOption('S-3')
+  await read('S-3', 'list')
+  await page.getByLabel('Read a place').focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForTimeout(150)
+  ok(await page.locator('.reveal-city').isVisible(), 'debrief: arrow keys in the list choose a place, not a step')
+  if (!(await page.getByTestId('place-gloss').count())) await page.getByLabel('Read a place').selectOption('S-3')
+  await shot(page, 'console-reveal-city')
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  eq(await page.getByTestId('place-gloss').count(), 0, 'debrief: the place closes')
+}
 
 // Step 6: the endgame, against arithmetic done here.
 await tab(page, 'Endgame')

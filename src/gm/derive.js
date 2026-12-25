@@ -22,7 +22,15 @@ export function aggregate(results) {
     })
   }
   const smoke = Object.fromEntries(REGIONS.map((r) => [r, byRegion[r].coded ? byRegion[r].harsh / byRegion[r].coded : 0]))
-  return { scenes, routes, smoke }
+  // Across the whole city: the share of shared-scene choices that were violence or sacrilege.
+  const coded = REGIONS.reduce((a, r) => a + byRegion[r].coded, 0)
+  const harsh = coded ? REGIONS.reduce((a, r) => a + byRegion[r].harsh, 0) / coded : 0
+  return { scenes, routes, smoke, harsh, refugees: results.length ? refugeesFor(harsh) : 0 }
+}
+
+/** How many figures walk the road to the Golden Gate on the reveal: a few always (the leaders let those who wished leave), more as the sack runs harsher. */
+export function refugeesFor(harsh) {
+  return Math.round(8 + 34 * Math.max(0, Math.min(1, harsh)))
 }
 
 

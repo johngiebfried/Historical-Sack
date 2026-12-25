@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { qualityTally, venice, notableDeeds, resultsOf, progressOf, QUALITIES } from '../../core/index.js'
-import { content, roster, REGIONS, regionNames, QUALITY_COLOURS, factionOf } from '../store.js'
+import { content, roster, map, REGIONS, regionNames, QUALITY_COLOURS, factionOf } from '../store.js'
 import ConsoleMap from '../ConsoleMap.jsx'
 import { revealOverlay } from '../overlays.js'
 import { aggregate } from '../derive.js'
@@ -55,6 +55,8 @@ export default function RevealScreen({ session }) {
   const [deed, setDeed] = useState(0)
   const [numbers, setNumbers] = useState(false)
   const [turned, setTurned] = useState(0)
+  // The city step, for the debrief: the place whose gloss is open ('' for none).
+  const [place, setPlace] = useState('')
   const { results } = useMemo(() => resultsOf(session, content, roster), [session])
   const progress = progressOf(session)
   const classSize = session.students.length
@@ -81,7 +83,8 @@ export default function RevealScreen({ session }) {
   }
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea, select, button') && (e.key === ' ' || e.key === 'Enter')) return
+      if (e.target.closest?.('select')) return // its arrows choose an option
+      if (e.target.closest?.('input, textarea, button') && (e.key === ' ' || e.key === 'Enter')) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); forward() }
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back() }
@@ -175,12 +178,25 @@ export default function RevealScreen({ session }) {
 
       {key === 'city' && (
         <div className="reveal-city">
-          <ConsoleMap underlay={overlay} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
+          <ConsoleMap underlay={overlay} overlay={place ? ringAt(map.stops[place]) : null} onPlace={setPlace} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
+
           <div className="reveal-legend vellum ink-frame">
+            {place && (() => {
+              const q = content.question(place)
+              return (
+                <div className="place-gloss" data-testid="place-gloss">
+                  <span className="rubric">{regionNames[q.region]} &middot; {map.stops[q.id].label}</span>
+                  <p className="display place-title">{q.title}</p>
+                  <p className="place-text">{q.gloss ?? 'There is no note for this place yet.'}</p>
+                  <button type="button" className="linklike dark" onClick={() => setPlace('')}>Close</button>
+                </div>
+              )
+            })()}
+            {!place && <>
             <span className="rubric">The city after</span>
             {QUALITIES.map((q) => <span key={q}><span className="swatch" style={{ background: QUALITY_COLOURS[q] }} aria-hidden="true" />{q}</span>)}
             <span><span className="swatch round" style={{ background: '#c9a227' }} aria-hidden="true" />A prize taken</span>
-            <span className="meta">Each mark is a place; its size, how many came; its ring, what they did. Smoke rises where violence and sacrilege were the larger share of what was done.</span>
+            <span className="meta">Each mark is a place; its size, how many came; its ring, what they did. Smoke rises where violence and sacrilege were the larger share of what was done. The road to the Golden Gate fills as the sack grows harsher.</span>
             <ul className="region-summary">
               {REGIONS.map((r) => {
                 const came = results.filter((x) => x.region === r).length
@@ -188,6 +204,19 @@ export default function RevealScreen({ session }) {
                 return <li key={r}><span className="display">{regionNames[r]}</span> <span className="meta">{word}{came ? <>; <span className="tally">{came}</span> came</> : null}</span></li>
               })}
             </ul>
+            </>}
+            <label className="read-place">
+              <span className="meta">{place ? 'Another place: click it on the map, or choose it' : 'What the sources say: click a place on the map, or choose one'}</span>
+              <select value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Read a place">
+                <option value="">Choose a place</option>
+                {REGIONS.map((r) => (
+                  <optgroup key={r} label={regionNames[r]}>
+                    {content.data.questions.filter((q) => q.region === r).map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+
           </div>
         </div>
       )}
@@ -198,4 +227,15 @@ export default function RevealScreen({ session }) {
       </div>
     </section>
   )
+}
+
+/** A ring around the place being read, so the class can see where it is. */
+function ringAt(stop) {
+  return ({ ctx, X, Y, scale }) => {
+    const r = Math.max(14, scale * 1.4)
+    ctx.beginPath(); ctx.arc(X(stop.x), Y(stop.z), r, 0, Math.PI * 2)
+    ctx.lineWidth = 4; ctx.strokeStyle = '#a32b25'; ctx.stroke()
+    ctx.beginPath(); ctx.arc(X(stop.x), Y(stop.z), r + 5, 0, Math.PI * 2)
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(247,238,217,0.9)'; ctx.stroke()
+  }
 }

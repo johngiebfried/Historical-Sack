@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { content, map, isDraft, regionNames, newRecord, stageOf, totalsOf, codeOf, character, storage } from './game.js'
 import MapPanel from './MapPanel.jsx'
 import Scene from './Scene.jsx'
-import { Join, PreviewSetup, Travel, Confession, Result } from './Screens.jsx'
+import { Join, PreviewSetup, Travel, Confession, Result, Explore } from './Screens.jsx'
 
 const preview = typeof location !== 'undefined' && location.hash === '#preview'
 
@@ -26,6 +26,8 @@ export default function App() {
   const [record, setRecord] = useState(initialRecord)
   // The scene the banner has reached. A resumed record is already there; a new scene must be walked to.
   const [arrived, setArrived] = useState(() => (record ? record.ack : -1))
+  // After the sack: null, or exploring the city ('' for no place chosen yet, else a scene id).
+  const [explore, setExplore] = useState(null)
 
   const update = useCallback((next) => {
     setRecord(next)
@@ -38,6 +40,7 @@ export default function App() {
   const position = record?.position ?? null
   const seq = useMemo(() => (region ? content.sequence(region, position) : []), [region, position])
   const route = useMemo(() => (seq.length ? [map.start, ...seq.map((id) => map.stops[id])] : []), [seq])
+  const places = useMemo(() => content.data.questions.map((q) => ({ id: q.id, x: map.stops[q.id].x, z: map.stops[q.id].z, own: seq.includes(q.id) })), [seq])
   const regionName = record ? regionNames[record.region] : ''
 
   const start = (slot) => {
@@ -89,6 +92,11 @@ export default function App() {
     focus = 'route'
     where = 'The collection'
     leaf = <Confession collected={totalsOf(record).collected} onSeal={(silver) => update({ ...record, silver })} />
+  } else if (explore !== null) {
+    mapAt = seq.length
+    focus = 'route'
+    where = explore ? map.stops[explore].label : 'Every place in the city'
+    leaf = <Explore key={explore} chosen={explore || null} own={seq} onChoose={setExplore} onBack={() => setExplore(null)} />
   } else {
     mapAt = seq.length
     focus = 'route'
@@ -99,7 +107,8 @@ export default function App() {
         totals={totalsOf(record)}
         code={codeOf(record)}
         seq={seq}
-        onRestart={preview ? () => { storage.forget(record.key); setRecord(null); setArrived(-1) } : null}
+        onRestart={preview ? () => { storage.forget(record.key); setRecord(null); setArrived(-1); setExplore(null) } : null}
+        onExplore={() => setExplore('')}
       />
     )
   }
@@ -114,7 +123,7 @@ export default function App() {
         {ch && (
           <span className="who">
             {ch.name} &middot; {regionName}, place <span className="tally">{record.position}</span>
-            {!preview && <> &middot; <button type="button" className="linklike" onClick={() => { setRecord(null); setArrived(-1) }}>Use a different code</button></>}
+            {!preview && <> &middot; <button type="button" className="linklike" onClick={() => { setRecord(null); setArrived(-1); setExplore(null) }}>Use a different code</button></>}
           </span>
         )}
       </header>
@@ -129,6 +138,9 @@ export default function App() {
           focus={focus}
           label={where}
           onArrive={(i) => setArrived(i - 1)}
+          places={explore !== null ? places : null}
+          chosen={explore || null}
+          onPlace={setExplore}
         />
         <div className="side">
           {record && (

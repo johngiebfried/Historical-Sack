@@ -1,7 +1,8 @@
 /**
  * The plan of the city for the projector: the whole city, every region named,
  * with whatever the screen lays over it (claims, or the class's sack). Regions
- * can be clicked when the screen wants them to be.
+ * can be clicked when the screen wants them to be (onRegion), or the scenes'
+ * places (onPlace, for the debrief).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { loadBaseImage } from '../play/draw/baseImage.js'
@@ -11,7 +12,7 @@ import { map, regionNames } from './store.js'
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const CITY = { cx: 1.5, cz: 1.5, span: 70 }
 
-export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, canPick, label, view = CITY }) {
+export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, onPlace, canPick, label, view = CITY }) {
   const canvasRef = useRef(null)
   const [hover, setHover] = useState(null)
   const props = useRef({})
@@ -65,6 +66,18 @@ export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, ca
     const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view })
     return regionAt(map, x, z)
   }
+  // The scene whose place is nearest a click, if one is close enough to mean it.
+  const placeFrom = (e) => {
+    const r = canvasRef.current.getBoundingClientRect()
+    const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view })
+    const scale = Math.min(r.width, r.height * 1.35) / view.span
+    let best = null
+    for (const [id, st] of Object.entries(map.stops)) {
+      const d = Math.hypot(st.x - x, st.z - z) * scale
+      if (d < 20 && (!best || d < best.d)) best = { id, d }
+    }
+    return best?.id ?? null
+  }
 
   return (
     <div className="gm-map">
@@ -72,10 +85,11 @@ export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, ca
         ref={canvasRef}
         role="img"
         aria-label={label}
-        style={{ cursor: canPick && hover && canPick(hover) ? 'pointer' : 'default' }}
+        style={{ cursor: onPlace || (canPick && hover && canPick(hover)) ? 'pointer' : 'default' }}
         onMouseMove={(e) => { if (canPick) setHover(regionFrom(e)) }}
         onMouseLeave={() => setHover(null)}
         onClick={(e) => {
+          if (onPlace) { const id = placeFrom(e); if (id) onPlace(id); return }
           if (!onRegion) return
           const k = regionFrom(e)
           if (k && (!canPick || canPick(k))) onRegion(k)

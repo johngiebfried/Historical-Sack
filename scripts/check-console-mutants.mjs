@@ -12,6 +12,8 @@
 import { once, runMutants } from './lib/browser-mutants.mjs'
 
 const MUTANTS = [
+  ['the debrief reads out the source note', 'src/gm/screens/RevealScreen.jsx', once("{q.gloss ?? 'There is no note for this place yet.'}", '{q.source}')],
+  ['a click on the map opens no place', 'src/gm/ConsoleMap.jsx', once('if (onPlace) { const id = placeFrom(e); if (id) onPlace(id); return }', 'if (onPlace) return')],
   ['endgame nefas over the codes in, not the class', 'src/gm/screens/EndgameScreen.jsx', once('endgameBlock(content, results, roster, session.students.length)', 'endgameBlock(content, results, roster, results.length)')],
   ['reveal bands over the codes in, not the class', 'src/gm/screens/RevealScreen.jsx', once('const classSize = session.students.length', 'const classSize = results.length')],
   ['the reveal shows nefas', 'src/gm/screens/RevealScreen.jsx', once('<span className="rubric">The common stock</span>', '<span className="rubric">The common stock, nefas {results.reduce((s, r) => s + r.nefas, 0)}</span>')],

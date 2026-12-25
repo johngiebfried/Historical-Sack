@@ -33,6 +33,7 @@ const { makeContent, newRun, pick, totals, encodeJoin, decodeResult } = await co
 
 const data = readJSON('src/data/sack.json')
 const roster = readJSON('src/data/roster.json')
+const map = readJSON('src/data/map.json')
 const content = makeContent(data)
 const SHOTS = process.env.SHOTS // a directory to save screenshots in, if wanted
 
@@ -338,6 +339,65 @@ if (!process.env.QUICK) eq([...visited].sort(), data.questions.map((q) => q.id).
   const d = decodeResult((await page.locator('.code').innerText()).trim(), content, roster)
   eq(d.ok && d.picks, ['B', 'A', 'A'], 'offline: the run finishes and seals with no network')
   eq(errors, [], 'offline: page errors')
+  await ctx.close()
+}
+
+/* 7. After the sack: every place in the city, by list and by tapping the map, shows what the sources say there, and nothing for the instructor. */
+{
+  const { ctx, page, errors } = await open({ viewport: PHONE })
+  const slot = { characterId: 18, region: 'S', position: 4 }
+  await join(page, encodeJoin(slot))
+  const seq = content.sequence(slot.region, slot.position)
+  for (let i = 0; i < seq.length; i++) {
+    await page.locator(`#h-${seq[i]}`).waitFor()
+    await page.getByRole('button', { name: /^Choice A:/ }).click()
+    await page.getByRole('button', { name: i === seq.length - 1 ? 'To the collection' : 'Move on', exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'None', exact: true }).click()
+  await page.getByRole('button', { name: 'Seal your confession', exact: true }).click()
+  await page.getByRole('heading', { name: 'Your sack is recorded' }).waitFor()
+  await page.getByRole('button', { name: 'What happened across the city', exact: true }).click()
+  await page.getByRole('heading', { name: 'The city, place by place' }).waitFor()
+  eq(await page.locator('.places li button').count(), content.data.questions.length, 'after the sack: every scene is listed')
+  eq(await page.locator('.places details[open] summary').allInnerTexts(), [content.regions[slot.region].name], "after the sack: the list opens on the student's own region")
+  const where = () => page.locator('.where').innerText()
+  let wrong = []
+  for (const q of content.data.questions) {
+    const details = page.locator('.places details').filter({ has: page.locator('summary', { hasText: content.regions[q.region].name }) })
+    if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click()
+    await details.getByRole('button', { name: q.title, exact: true }).click()
+    await page.getByRole('heading', { name: q.title, exact: true }).waitFor()
+    const glossText = (await page.locator('.explore .gloss p').innerText()).trim()
+    const text = await page.locator('.explore').innerText()
+    if (glossText !== (q.gloss ?? 'There is no note for this place yet.').trim() || (await where()).trim() !== map.stops[q.id].label || NOT_FOR_STUDENTS.test(text) || text.includes('on your route') !== seq.includes(q.id)) wrong.push(q.id)
+  }
+  eq(wrong, [], 'after the sack: each place shows its own gloss and label, marks the route, and nothing for the instructor')
+  await noSideways(page, 'after the sack')
+
+  // Tapping the map: from the whole city, then from a place, to one nearby.
+  await page.getByRole('button', { name: 'Back to your result', exact: true }).click()
+  await page.getByRole('heading', { name: 'Your sack is recorded' }).waitFor()
+  await page.getByRole('button', { name: 'What happened across the city', exact: true }).click()
+  await page.getByRole('heading', { name: 'The city, place by place' }).waitFor()
+  const at = async (view, id) => {
+    const box = await page.locator('.mapwrap canvas').boundingBox()
+    const k = Math.min(box.width, box.height * 1.35) / view.span
+    return { x: box.x + box.width / 2 + (map.stops[id].x - view.cx) * k, y: box.y + box.height / 2 + (map.stops[id].z - view.cz) * k }
+  }
+  const first = 'B-6', next = 'B-5'
+  let p = await at({ cx: 2, cz: 2, span: 84 }, first)
+  await page.mouse.click(p.x, p.y)
+  await page.getByRole('heading', { name: content.question(first).title, exact: true }).waitFor({ timeout: 3000 }).catch(() => {})
+  eq((await page.locator('.explore h2').textContent()).trim(), content.question(first).title, 'after the sack: tapping a place on the whole city opens it')
+  await page.waitForTimeout(200)
+  p = await at({ cx: map.stops[first].x, cz: map.stops[first].z, span: 30 }, next)
+  await page.mouse.click(p.x, p.y)
+  await page.getByRole('heading', { name: content.question(next).title, exact: true }).waitFor({ timeout: 3000 }).catch(() => {})
+  eq((await page.locator('.explore h2').textContent()).trim(), content.question(next).title, 'after the sack: tapping a nearby place, zoomed in, opens that one')
+  await shot(page, 'after-the-sack')
+  await page.getByRole('button', { name: 'Back to your result', exact: true }).click()
+  ok(await page.locator('.code').isVisible(), 'after the sack: back to the result and its code')
+  eq(errors, [], 'after the sack: console errors')
   await ctx.close()
 }
 

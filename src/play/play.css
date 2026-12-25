@@ -80,3 +80,15 @@
 }
 .linklike { background: none; border: none; padding: 0; color: var(--vellum-deep); text-decoration: underline; cursor: pointer; font: inherit; }
 .linklike:hover { color: var(--gold); }
+
+/* After the sack: every place in the city, to read. */
+.explore-invite { display: grid; gap: 0.5rem; justify-items: start; border-top: 1px solid rgba(43, 33, 24, 0.25); padding-top: 0.8rem; }
+.explore-invite p { margin: 0; }
+.mapwrap.exploring canvas { cursor: pointer; }
+.places { display: grid; gap: 0.2rem; }
+.places summary { cursor: pointer; font-family: var(--hand); font-size: 1.05rem; padding: 0.25rem 0; }
+.places ul { margin: 0.1rem 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 0.15rem; }
+.places button { text-align: left; font-family: var(--plain); font-size: 0.98rem; padding: 0.2rem 0; min-height: 1.9rem; }
+.places button[aria-current='true'] { color: var(--rubric); font-weight: 700; text-decoration: none; }
+.places .linklike { color: var(--lapis); }
+.places .linklike:hover { color: var(--rubric); }

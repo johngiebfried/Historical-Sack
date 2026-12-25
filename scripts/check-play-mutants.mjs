@@ -10,6 +10,8 @@
 import { once, runMutants } from './lib/browser-mutants.mjs'
 
 const MUTANTS = [
+  ['after the sack, a tapped place opens its neighbour', 'src/play/MapPanel.jsx', once('if (best) p.onPlace(best.id)', 'if (best) p.onPlace(p.places[(p.places.findIndex((x) => x.id === best.id) + 1) % p.places.length].id)')],
+  ['after the sack, the gloss is missing', 'src/play/Screens.jsx', once("<p>{q.gloss ?? 'There is no note for this place yet.'}</p>", '<p>There is no note for this place yet.</p>')],
   ['every pick recorded as A', 'src/play/App.jsx', once('picks: [...record.picks, k]', "picks: [...record.picks, 'A']")],
   ['one mark less handed in than entered', 'src/play/App.jsx', once('update({ ...record, silver })', 'update({ ...record, silver: Math.max(0, silver - 1) })')],
   ['progress not saved', 'src/play/game.js', once("localStorage.setItem(PREFIX + 'run:' + rec.key, JSON.stringify(rec))", '')],

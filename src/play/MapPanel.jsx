@@ -7,13 +7,19 @@
  */
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { loadBaseImage } from './draw/baseImage.js'
-import { createPainter } from './draw/mapPainter.js'
+import { createPainter, toWorld } from './draw/mapPainter.js'
 import { map, regionNames } from './game.js'
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function frameFor(focus, route, at) {
-  if (focus === 'city' || !route?.length) return { cx: 2, cz: 2, span: 84 }
+const CITY = { cx: 2, cz: 2, span: 84 }
+
+function frameFor(focus, route, at, places, chosen) {
+  if (places) {
+    const c = chosen && places.find((p) => p.id === chosen)
+    return c ? { cx: c.x, cz: c.z, span: 30 } : CITY
+  }
+  if (focus === 'city' || !route?.length) return CITY
   if (focus === 'stop') {
     const p = route[at]
     return { cx: p.x, cz: p.z, span: 24 }
@@ -26,12 +32,16 @@ function frameFor(focus, route, at) {
   return { cx, cz, span }
 }
 
-export default function MapPanel({ region, route, at, from, done, focus, onArrive, label }) {
+/**
+ * `places`, after the sack: every scene's stop, to tap for what the sources
+ * say; `chosen` is the one open, and `onPlace` is called with a tapped one.
+ */
+export default function MapPanel({ region, route, at, from, done, focus, onArrive, label, places = null, chosen = null, onPlace = null }) {
   const canvasRef = useRef(null)
   const live = useRef({ walker: null, route: null, travel: null, view: { cx: 2, cz: 2, span: 84 }, target: { cx: 2, cz: 2, span: 84 }, dirty: true })
   const props = useRef({})
   useLayoutEffect(() => {
-    props.current = { region, route, done, onArrive }
+    props.current = { region, route, done, onArrive, places, chosen, onPlace }
     live.current.dirty = true
   })
 
@@ -68,9 +78,9 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
   }, [route, at, from])
 
   useEffect(() => {
-    live.current.target = frameFor(focus, route, at ?? 0)
+    live.current.target = frameFor(focus, route, at ?? 0, places, chosen)
     live.current.dirty = true
-  }, [focus, route, at])
+  }, [focus, route, at, places, chosen])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -78,7 +88,7 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
     const base = loadBaseImage(map, () => { live.current.dirty = true })
     const paint = createPainter(map, regionNames, { image: base })
     const clock = { last: performance.now(), lastDraw: 0, raf: 0 }
-    const size = { W: 0, H: 0, dpr: 1 }
+    const size = live.current.size = { W: 0, H: 0, dpr: 1 }
     const resize = () => {
       const r = canvas.getBoundingClientRect()
       size.dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -117,7 +127,7 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
         const { W, H, dpr } = size
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx.clearRect(0, 0, W, H)
-        paint(ctx, { W, H, view: s.view, region: p.region, route: p.route, done: p.done, walker: s.walker, t: reducedMotion() ? 0 : now / 1000 })
+        paint(ctx, { W, H, view: s.view, region: p.region, route: p.route, done: p.done, walker: s.walker, t: reducedMotion() ? 0 : now / 1000, overlay: p.places ? drawPlaces(p.places, p.chosen) : null })
       }
       clock.raf = requestAnimationFrame(tick)
     }
@@ -129,10 +139,42 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
     }
   }, [])
 
+  // A tap near a place opens it. (The list beside the map does the same for keyboards and screen readers.)
+  const tap = (e) => {
+    const p = props.current
+    if (!p.places || !p.onPlace) return
+    const r = canvasRef.current.getBoundingClientRect()
+    const { W, H } = live.current.size
+    const view = live.current.view
+    const scale = Math.min(W, H * 1.35) / view.span
+    const w = toWorld(e.clientX - r.left, e.clientY - r.top, { W, H, view })
+    let best = null
+    for (const pl of p.places) {
+      const d = Math.hypot(pl.x - w.x, pl.z - w.z) * scale
+      if (d < 22 && (!best || d < best.d)) best = { id: pl.id, d }
+    }
+    if (best) p.onPlace(best.id)
+  }
+
   return (
-    <div className="mapwrap">
-      <canvas ref={canvasRef} role="img" aria-label={`Plan of Constantinople. ${label}`} />
+    <div className={`mapwrap${places ? ' exploring' : ''}`}>
+      <canvas ref={canvasRef} role="img" aria-label={`Plan of Constantinople. ${label}`} onClick={tap} />
       <div className="where vellum ink-frame" aria-hidden="true">{label}</div>
     </div>
   )
+}
+
+/** The places to tap after the sack: a small seal on each, gold on the player's own route, red on the one open. */
+function drawPlaces(places, chosen) {
+  return ({ ctx, X, Y, scale }) => {
+    const r = Math.max(5, Math.min(9, scale * 0.5))
+    for (const p of places) {
+      if (p.own && p.id !== chosen) continue // the route's numbered stops already mark these
+      const on = p.id === chosen
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.z), on ? r * 1.5 : r, 0, Math.PI * 2)
+      ctx.fillStyle = on ? '#a32b25' : '#f7eed9'; ctx.fill()
+      ctx.lineWidth = on ? 3 : 1.6; ctx.strokeStyle = '#2b2118'; ctx.stroke()
+      if (on) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.z), r * 2.4, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(163,43,37,0.6)'; ctx.lineWidth = 2; ctx.stroke() }
+    }
+  }
 }

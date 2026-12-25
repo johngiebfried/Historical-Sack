@@ -1,7 +1,7 @@
 /** The leaves around the scenes: joining, travelling, the confession and the result. */
 import { useEffect, useRef, useState } from 'react'
 import { decodeJoin } from '../core/index.js'
-import { content, roster, character, regionNames } from './game.js'
+import { content, roster, character, regionNames, map } from './game.js'
 import { Card } from './Scene.jsx'
 
 function useFocusHeading() {
@@ -131,7 +131,7 @@ export function Confession({ collected, onSeal }) {
   )
 }
 
-export function Result({ record, totals, code, seq, onRestart }) {
+export function Result({ record, totals, code, seq, onRestart, onExplore }) {
   const [copied, setCopied] = useState('')
   const heading = useFocusHeading()
   const ch = character(record.characterId)
@@ -176,7 +176,59 @@ export function Result({ record, totals, code, seq, onRestart }) {
           return <li key={id}><span className="rubric">{q.title}</span>: <span className="tally">{c.key}</span> {c.text}</li>
         })}
       </ol>
+      {onExplore && (
+        <div className="explore-invite">
+          <p>Your sack is over. Now read what the sources say about every place in the city, yours and everyone else&rsquo;s.</p>
+          <button type="button" className="quill-button rubricated" onClick={onExplore}>What happened across the city</button>
+        </div>
+      )}
       {onRestart && <div><button type="button" className="quill-button" onClick={onRestart}>Preview another place</button></div>}
+    </article>
+  )
+}
+
+/**
+ * After the sack: every place in the city, with what the sources say happened
+ * there. Tap a place on the map, or choose it here.
+ */
+export function Explore({ chosen, own, onChoose, onBack }) {
+  const heading = useFocusHeading()
+  const q = chosen ? content.question(chosen) : null
+  return (
+    <article className="leaf vellum ink-frame explore">
+      <div className="leaf-head">
+        <span className="rubric">After the sack{q ? ` · ${regionNames[q.region]}` : ''}</span>
+        <h2 className="display leaf-title" ref={heading} tabIndex={-1}>{q ? q.title : 'The city, place by place'}</h2>
+      </div>
+      {q ? (
+        <>
+          <p className="meta" style={{ margin: 0 }}>{map.stops[q.id].label}{own.includes(q.id) ? ' · on your route' : ''}</p>
+          <div className="gloss">
+            <h3>What the sources say</h3>
+            <p>{q.gloss ?? 'There is no note for this place yet.'}</p>
+          </div>
+        </>
+      ) : (
+        <p style={{ margin: 0 }}>Tap any place on the map, or choose one below, to read what the sources say happened there.</p>
+      )}
+      <nav aria-label="Places in the city" className="places">
+        {Object.keys(content.regions).map((r) => (
+          <details key={r} open={q ? q.region === r : r === content.question(own[0])?.region}>
+            <summary>{regionNames[r]}</summary>
+            <ul>
+              {content.data.questions.filter((x) => x.region === r).map((x) => (
+                <li key={x.id}>
+                  <button type="button" className="linklike dark" aria-current={x.id === chosen ? 'true' : undefined} onClick={() => onChoose(x.id)}>
+                    {x.title}
+                  </button>
+                  {own.includes(x.id) && <span className="meta"> · yours</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </nav>
+      <div><button type="button" className="quill-button" onClick={onBack}>Back to your result</button></div>
     </article>
   )
 }

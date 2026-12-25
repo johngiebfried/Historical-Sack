@@ -121,10 +121,65 @@ export function claimsOverlay({ claims, next, capacity = 1 }) {
  * `routes` is [[sceneId, …]]; `scenes` maps sceneId → { visits, qualities: {Violence: n…}, prize: n };
  * `smoke` maps region → 0..1.
  */
-export function revealOverlay({ routes, scenes, smoke, show = { routes: true, marks: true, smoke: true } }) {
+/**
+ * The road refugees took out of the city: from its heart to the Golden Gate
+ * and on past the walls (Choniates went out by the Golden Gate, Mag. 323–24).
+ * Taken from the map file, so a pinned map moves it too; none if the map
+ * names no Golden Gate.
+ */
+export function refugeeRoad(m = map) {
+  const gate = m.places?.find((p) => /golden gate/i.test(p.name))
+  if (!gate) return null
+  const [gx, gz] = gate.glyphAt ?? gate.at
+  const stops = Object.values(m.stops)
+  const sx = stops.reduce((a, p) => a + p.x, 0) / stops.length, sz = stops.reduce((a, p) => a + p.z, 0) / stops.length
+  const dx = gx - sx, dz = gz - sz, len = Math.hypot(dx, dz) || 1
+  // A gentle bend, as a road through streets would make; past the gate, six blocks west into Thrace (Choniates' party made for Selymbria, Mag. 326). World x runs east on any map.
+  const bend = { x: sx + dx * 0.5 - (dz / len) * len * 0.12, z: sz + dz * 0.5 + (dx / len) * len * 0.12 }
+  return { from: { x: sx, z: sz }, bend, gate: { x: gx, z: gz }, beyond: { x: gx - 6, z: gz - 0.8 } }
+}
+
+/** A point a fraction u along the road (0 the city's heart, 1 past the gate). */
+export function alongRoad(road, u) {
+  const k = 0.82 // the gate sits this far along
+  if (u <= k) {
+    const v = u / k, a = (1 - v) * (1 - v), b = 2 * v * (1 - v), c = v * v
+    return { x: a * road.from.x + b * road.bend.x + c * road.gate.x, z: a * road.from.z + b * road.bend.z + c * road.gate.z }
+  }
+  const v = (u - k) / (1 - k)
+  return { x: road.gate.x + (road.beyond.x - road.gate.x) * v, z: road.gate.z + (road.beyond.z - road.gate.z) * v }
+}
+
+function walker(ctx, x, y, s, bundle) {
+  ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.28)
+  ctx.beginPath(); ctx.arc(x, y - s * 1.35, s * 0.42, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.moveTo(x, y - s * 0.95); ctx.lineTo(x - s * 0.15, y - s * 0.1); ctx.moveTo(x - s * 0.15, y - s * 0.1); ctx.lineTo(x - s * 0.5, y + s * 0.6); ctx.moveTo(x - s * 0.15, y - s * 0.1); ctx.lineTo(x + s * 0.3, y + s * 0.6); ctx.stroke()
+  if (bundle) { ctx.fillStyle = '#7a6a55'; ctx.fillRect(x + s * 0.05, y - s * 1.05, s * 0.6, s * 0.5) }
+}
+
+export function revealOverlay({ routes, scenes, smoke, refugees = 0, show = { routes: true, marks: true, smoke: true, refugees: true } }) {
+  const road = refugees ? refugeeRoad() : null
+  // Each walker's place in the column and pace, fixed, so the column reads as people, not a conveyor.
+  const walkers = Array.from({ length: refugees }, (_, i) => ({ u: (i + 0.5) / refugees, pace: 0.006 + (Math.sin(i * 3.7) + 1) * 0.002, side: Math.sin(i * 9.1) * 0.45, bundle: i % 3 === 0 }))
   // A small fixed jitter per route, so thirty routes along the same streets read as a crowd, not one line.
   const jitter = routes.map((_, i) => [Math.sin(i * 12.9898) * 0.45, Math.cos(i * 78.233) * 0.45])
   return ({ ctx, X, Y, scale, t }) => {
+    if (show.refugees !== false && road) {
+      // The road, faint, then the people on it.
+      ctx.setLineDash([scale * 0.5, scale * 0.6]); ctx.strokeStyle = 'rgba(90,74,55,0.45)'; ctx.lineWidth = Math.max(1.5, scale * 0.18)
+      ctx.beginPath()
+      for (let i = 0; i <= 40; i++) { const p = alongRoad(road, i / 40); if (i) ctx.lineTo(X(p.x), Y(p.z)); else ctx.moveTo(X(p.x), Y(p.z)) }
+      ctx.stroke(); ctx.setLineDash([])
+      const s = Math.max(3, Math.min(8, scale * 0.5))
+      for (const w of walkers) {
+        const u = (w.u + t * w.pace) % 1
+        const p = alongRoad(road, u), q = alongRoad(road, Math.min(1, u + 0.01))
+        const nx = -(q.z - p.z), nz = q.x - p.x, nl = Math.hypot(nx, nz) || 1
+        ctx.globalAlpha = u > 0.92 ? (1 - u) / 0.08 : u < 0.05 ? u / 0.05 : 1
+        walker(ctx, X(p.x + (nx / nl) * w.side), Y(p.z + (nz / nl) * w.side), s, w.bundle)
+        ctx.globalAlpha = 1
+      }
+    }
     if (show.smoke) {
       for (const [region, k] of Object.entries(smoke)) {
         if (k <= 0.05) continue
