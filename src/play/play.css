@@ -74,6 +74,8 @@
   .play { grid-template-rows: auto auto 1fr; height: auto; min-height: 100%; overflow: visible; }
   .stage { grid-template-columns: 1fr; }
   .mapwrap { height: 42vh; position: sticky; top: 0; z-index: 2; }
+  /* Before a code is in, the map is only scenery: keep the code box and its button on the first screen. */
+  .play.joining .mapwrap { height: 24vh; position: relative; }
   .side { overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); }
   .where { font-size: 0.8rem; }
   body { font-size: 16.5px; }

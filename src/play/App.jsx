@@ -117,7 +117,7 @@ export default function App() {
   const ch = record && character(record.characterId)
 
   return (
-    <div className="play">
+    <div className={`play${record ? '' : ' joining'}`}>
       <header className="bar">
         <span className="display title">The Sack of Constantinople</span>
         {ch && (

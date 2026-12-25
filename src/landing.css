@@ -1,0 +1,14 @@
+/* The landing page: two doors, one for students and one for the instructor. */
+body { min-height: 100%; display: grid; place-items: center; padding: 32px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.landing { width: min(54rem, 100%); display: grid; gap: 1.6rem; }
+.landing header { display: grid; gap: 0.2rem; text-align: center; }
+.landing .kicker { margin: 0; color: #d2675f; font-size: 1.1rem; }
+.landing h1 { margin: 0; font-size: clamp(1.9rem, 5.5vw, 3.2rem); color: var(--vellum-lit); }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; }
+.door { display: grid; gap: 0.35rem; align-content: start; padding: 1.3rem 1.4rem 1.5rem; text-decoration: none; transition: transform 0.15s ease; }
+.door:hover { transform: translateY(-2px); }
+.door-title { font-size: 1.6rem; color: var(--ink); }
+.door-text { font-family: var(--plain); font-size: 1rem; line-height: 1.5; color: var(--ink-soft); }
+.aside { margin: 0; text-align: center; font-family: var(--plain); color: var(--vellum-deep); font-size: 0.98rem; }
+.aside a { color: var(--gold); }
+.aside.draft { color: #d2675f; font-size: 0.9rem; }
