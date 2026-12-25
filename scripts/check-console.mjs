@@ -552,6 +552,11 @@ await page.getByRole('button', { name: 'Instructor’s key' }).click()
 await page.getByLabel('Which region').selectOption('B')
 eq(await page.locator('.scene-print').count(), data.questions.filter((q) => q.region === 'B').length, 'key for one region has its scenes')
 ok(await page.locator('.gm-private').isVisible(), 'the key is marked instructor only')
+{
+  const keyText = (await page.locator('.print-area').innerText()).replace(/\s+/g, ' ')
+  const missingGloss = data.questions.filter((q) => q.region === 'B' && q.gloss && !keyText.includes(q.gloss.replace(/\s+/g, ' ')))
+  eq(missingGloss.map((q) => q.id), [], 'the key carries every scene’s gloss, to read out on paper')
+}
 await page.getByRole('button', { name: 'Student leaves' }).click()
 await page.getByLabel('Which region').selectOption('all')
 eq(await page.locator('.leaf-print').count(), 31, 'a student leaf for every place')

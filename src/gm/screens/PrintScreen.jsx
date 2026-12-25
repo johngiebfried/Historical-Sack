@@ -12,7 +12,7 @@ const SETS = [
   { key: 'claiming', label: 'Claiming sheet', note: 'Every place in the city, for claiming on paper if the projector fails.' },
   { key: 'tally', label: 'Tally sheet', note: 'For writing down result codes by hand.' },
   { key: 'leaves', label: 'Student leaves', note: 'The paper sack: each place’s three scenes with their choices, and the confession. No outcomes.' },
-  { key: 'key', label: 'Instructor’s key', note: 'Every scene’s outcomes, marks, fama, nefas and prizes. Not for students.' },
+  { key: 'key', label: 'Instructor’s key', note: 'Every scene’s outcomes, marks, fama, nefas and prizes, and what the sources say. Not for students.' },
 ]
 
 const studentPage = () => {
@@ -134,6 +134,7 @@ function Key({ region }) {
             </tbody>
           </table>
           {q.card && <p className="print-meta">Every player here also receives: {q.card.replace(/^Item card:\s*/, '')}</p>}
+          {q.gloss && <p className="print-meta"><b>What the sources say</b> (read it to the student after they choose): {q.gloss}</p>}
         </div>
       ))}
     </div>
