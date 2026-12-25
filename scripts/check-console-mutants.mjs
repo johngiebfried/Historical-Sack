@@ -33,6 +33,7 @@ const MUTANTS = [
   ['kept shown as handed in', 'src/gm/screens/EndgameScreen.jsx', once("kept: r?.kept ?? ''", "kept: r?.silver ?? ''")],
   ['the CSV drops a student', 'src/gm/screens/EndgameScreen.jsx', once('const body = rows.map(', 'const body = rows.slice(1).map(')],
   ['no join slip for St Simeon', 'src/gm/screens/PrintScreen.jsx', once('.filter((r) => r.a)', '.filter((r) => r.a && r.a.position !== 7)')],
+  ['no offline worker', 'src/gm/main.jsx', once('\nkeepOffline()\n', '\n')],
   ['a student named on a deed', 'src/gm/screens/RevealScreen.jsx', once('<p className="deed-choice">{d.choice}</p>', '<p className="deed-choice">{d.choice} ({roster.find((c) => c.faction === d.faction)?.name})</p>')],
 ]
 
@@ -40,6 +41,7 @@ function copyRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sack-console-mutant-'))
   for (const part of ['src', 'scripts', 'content']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true })
   for (const f of ['index.html', 'play.html', 'gm.html', 'vite.config.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f))
+  fs.cpSync(path.join(ROOT, 'public'), path.join(dir, 'public'), { recursive: true })
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'))
   return dir
 }

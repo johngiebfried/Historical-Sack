@@ -5,7 +5,7 @@ The Classic Sack for the *Reacting to the Past* Fourth Crusade game, rebuilt fro
 - **Students** play privately on a phone or laptop with the **Map and Leaf**: a route of three scenes through one region of the city, the silver confession, and a result code.
 - **The instructor** runs claiming, collects codes, and narrates the class's sack from a console.
 
-There is no server. Everything travels in short codes, and the whole site works offline once loaded.
+There is no server. Everything travels in short codes. Once a page has loaded, it keeps working if the wifi drops: a student who reloads mid-sack comes back to the same scene, and the console keeps the class (`public/sw.js`).
 
 **Status: phase 3 of 6 (the instructor's console).** The core, the student's Map and Leaf, and the instructor's console are built. The map is a placeholder until the instructor's map arrives (phase 5). Content approval (phase 4) comes next. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
@@ -55,25 +55,25 @@ On your own machine, with Chromium and Playwright installed, four more suites dr
 npm run check:play
 ```
 
-This plays all 31 places (all 41 scenes) on a phone-sized screen, decodes every result code against the rules, reloads mid-scene and after sealing, and runs once on a desktop with the banner walking, once in preview, and once with the keyboard alone. It fails on any console error or anything wider than the screen.
+This plays all 31 places (all 41 scenes) on a phone-sized screen, decodes every result code against the rules, reloads mid-scene and after sealing, and runs once on a desktop with the banner walking, once in preview, once with the keyboard alone, and once with the network cut mid-run. It fails on any console error or anything wider than the screen.
 
 ```bash
 npm run check:play-mutants
 ```
 
-This breaks the page eight ways (wrong pick recorded, silver off by one, progress not saved, nefas shown, a prize card hidden, a leaf too wide for a phone, preview broken, a console error) and confirms the browser check catches each, after an unbroken control passes.
+This breaks the page nine ways (wrong pick recorded, silver off by one, progress not saved, nefas shown, a prize card hidden, a leaf too wide for a phone, preview broken, no offline cache, a console error) and confirms the browser check catches each, after an unbroken control passes.
 
 ```bash
 npm run check:console
 ```
 
-This runs a class of 30 through the console: the class set up by hand (one character played twice, three who got into the city, two on the walls, one shipwrecked), the sack order checked against the IM's rule, an order pasted from the siege, claiming by key, button and map with a refusal, St Simeon and an undo, two students playing their join codes on the student page, codes pasted with a typo, a join code, a duplicate and two late, then the reveal, the endgame, the CSV, saving and opening a file, and the print set. Every number is checked against arithmetic done in the test from the data. It ends with a class of 52 claimed to overflow, under both of the IM's rules.
+This runs a class of 30 through the console: the class set up by hand (one character played twice, three who got into the city, two on the walls, one shipwrecked), the sack order checked against the IM's rule, an order pasted from the siege, claiming by key, button and map with a refusal, St Simeon and an undo, two students playing their join codes on the student page, codes pasted with a typo, a join code, a duplicate and two late, then the reveal, the endgame, the CSV, saving and opening a file, and the print set. Every number is checked against arithmetic done in the test from the data. The console then reloads with the network cut, and the run ends with a class of 52 claimed to overflow, under both of the IM's rules.
 
 ```bash
 npm run check:console-mutants
 ```
 
-This breaks the console thirteen ways (nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip) and confirms the check catches each.
+This breaks the console fourteen ways (nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
 
 To look at the page while editing:
 
@@ -87,11 +87,11 @@ Then open `/play.html#preview` to play any place, with the instructor's source n
 
 `gm.html` takes a class through the sack in seven steps:
 
-1. **Class.** Tick who is playing, type fama as it stands, and say how far each got in the siege. A very large class can double up a role ("+ player").
+1. **Class.** Tick who is playing, type fama as it stands, and say how far each got in the siege; or paste the list from a spreadsheet (name, fama, and "entered 2", "walls 1" or "shipwrecked"). A very large class can double up a role ("+ player").
 2. **Sack order.** Worked out by the IM's rule: those who entered the city in the order they got in, then those on the walls, then everyone else by fama, the shipwrecked last. Type or paste the order off the siege's results screen instead, or move anyone by hand.
 3. **Claiming,** for the projector. Names are called in order; each student names a region (click it, press its letter, or click the map) and their banner goes onto its next open place, with the join code shown large. 7 sends a student down the St Simeon path, R marks a refusal, U undoes.
 4. **Codes.** Paste result codes as they arrive, any number at once, names and all. Each is checked and matched; a typo fails its check letter and stays in the box to fix.
-5. **The sack,** for the projector, in the IM's order: the four qualities as bands, the deeds worth telling (by faction, never by name), the silver against Venice's due, and the class's routes drawn on the city. Nefas never appears.
+5. **The sack,** for the projector, in the IM's order: the four qualities as bands (cards turned one at a time), the deeds worth telling (by faction, never by name), the silver against Venice's due, and the class's routes drawn on the city. Nefas never appears. The arrow keys or a presentation clicker move the narration on; F is full screen.
 6. **Endgame,** not for the projector: nefas for the Endgame Calculator, Venice, who holds what, and every student's sack. Copy it as text or download the table.
 7. **Print.** Join slips, the claiming and tally sheets, and the paper sack (a leaf per place, and the key).
 

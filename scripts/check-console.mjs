@@ -411,11 +411,13 @@ eq(cards.map(([q, b]) => [q.toLowerCase(), b.toLowerCase()]), Object.keys(counts
 await page.getByLabel('Show the counts').check()
 eq(await page.locator('.quality .meta').allInnerTexts(), Object.keys(counts).map((q) => `${counts[q]} of ${classSize} (${Math.round((counts[q] / classSize) * 100)}%)`), 'quality counts')
 await shot(page, 'console-reveal-qualities')
-const studentNames = students.map((s) => s.name.replace(/ \(2\)$/, ''))
+// No character's name on the projector, whether or not they are in this class; only names the scenes themselves use (Henry of Flanders takes the surrender) may appear.
+const sceneText = data.questions.flatMap((q) => [q.title, q.prompt, ...q.choices.flatMap((c) => [c.text, c.outcome])]).join(' ')
+const forbiddenNames = roster.map((c) => c.name).filter((n) => !sceneText.includes(n))
 const noNames = async (where) => {
   const text = await page.locator('.reveal').innerText()
-  const named = studentNames.filter((n) => text.includes(n))
-  eq(named, [], `${where}: student names on the projector`)
+  const named = forbiddenNames.filter((n) => text.includes(n))
+  eq(named, [], `${where}: character names on the projector`)
   ok(!/nefas/i.test(text), `${where}: nefas on the projector`)
 }
 await noNames('qualities')
@@ -507,6 +509,24 @@ for (const name of ['Claiming sheet', 'Tally sheet']) {
   await page.getByRole('button', { name, exact: true }).click()
   ok((await page.locator('.print-area').innerText()).length > 200, `${name} has content`)
 }
+
+// The wifi drops: the console reloads from what it kept, with the class intact.
+const keptConsole = await page.evaluate(async () => {
+  // No worker at all must fail the check, not hang it.
+  if (!(await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]))) return []
+  for (let i = 0; i < 50; i++) {
+    const keys = (await caches.open('sack-v1').then((c) => c.keys())).map((k) => new URL(k.url).pathname)
+    if (keys.some((k) => /gm\.html$/.test(k)) && keys.some((k) => /\.js$/.test(k))) return keys
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  return []
+})
+ok(keptConsole.length >= 3, `offline: the console's files are kept (${keptConsole.length})`)
+await ctx.setOffline(true)
+await page.reload()
+await tab(page, 'Endgame')
+eq((await page.locator('.huge').innerText()).trim(), String(endNefas), 'offline: the console reloads with no network, class intact')
+await ctx.setOffline(false)
 
 // Narrow screens: the working pages do not scroll sideways.
 await page.setViewportSize({ width: 1024, height: 768 })

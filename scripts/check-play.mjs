@@ -18,6 +18,7 @@
  * - reloading mid-scene and after sealing, and re-entering the same code;
  * - a bad code, a desktop run with the banner walking, preview mode, and a
  *   run with the keyboard alone;
+ * - a reload with the network gone, mid-run, and finishing offline;
  * - no console errors and no sideways scrolling, anywhere.
  */
 import fs from 'node:fs'
@@ -293,6 +294,50 @@ if (!process.env.QUICK) eq([...visited].sort(), data.questions.map((q) => q.id).
   const d = decodeResult((await page.locator('.code').innerText()).trim(), content, roster)
   eq(d.ok && [d.picks, d.silver], [picks, 20], 'keyboard: the code records the keyed choices and silver')
   eq(errors, [], 'keyboard: console errors')
+  await ctx.close()
+}
+
+/* 6. The wifi drops: a student who reloads with no network keeps their place and finishes. */
+{
+  const ctx = await browser.newContext({ viewport: PHONE, reducedMotion: 'reduce', serviceWorkers: 'allow' })
+  const page = await ctx.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto(`${BASE}/play.html`)
+  // The worker is up and has kept what the page loaded.
+  const kept = await page.evaluate(async () => {
+    // No worker at all must fail the check, not hang it.
+    if (!(await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]))) return []
+    for (let i = 0; i < 50; i++) {
+      const keys = await caches.open('sack-v1').then((c) => c.keys())
+      if (keys.some((k) => /\.js$/.test(k.url)) && keys.some((k) => /\.css$/.test(k.url)) && keys.some((k) => /play\.html$/.test(k.url))) return keys.map((k) => new URL(k.url).pathname)
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    return []
+  })
+  ok(kept.length >= 3, `offline: the page's files are kept (${kept.length})`)
+  ok(kept.every((u) => !/gm|sack-[A-Za-z0-9_-]+\.js$/.test(u) || /sack-student|sack-notes/.test(u)), `offline: the student page keeps none of the console's files (${kept.filter((u) => /gm/.test(u)).join(', ')})`)
+  const slot = { characterId: 31, region: 'G', position: 2 }
+  await join(page, encodeJoin(slot))
+  const seq = content.sequence(slot.region, slot.position)
+  await page.locator(`#h-${seq[0]}`).waitFor()
+  await page.getByRole('button', { name: /^Choice B:/ }).click()
+  await ctx.setOffline(true)
+  await page.reload()
+  await page.locator('.outcome').waitFor({ timeout: 8000 })
+  eq(await page.locator('.outcome').innerText(), content.question(seq[0]).choices.find((c) => c.key === 'B').outcome.trim(), 'offline: a reload with no network comes back to the same outcome')
+  await page.getByRole('button', { name: 'Move on', exact: true }).click()
+  for (let i = 1; i < seq.length; i++) {
+    await page.locator(`#h-${seq[i]}`).waitFor()
+    await page.getByRole('button', { name: /^Choice A:/ }).click()
+    await page.getByRole('button', { name: i === seq.length - 1 ? 'To the collection' : 'Move on', exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'None', exact: true }).click()
+  await page.getByRole('button', { name: 'Seal your confession', exact: true }).click()
+  await page.getByRole('heading', { name: 'Your sack is recorded' }).waitFor()
+  const d = decodeResult((await page.locator('.code').innerText()).trim(), content, roster)
+  eq(d.ok && d.picks, ['B', 'A', 'A'], 'offline: the run finishes and seals with no network')
+  eq(errors, [], 'offline: page errors')
   await ctx.close()
 }
 

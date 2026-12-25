@@ -26,13 +26,15 @@ const MUTANTS = [
   ['a prize card not shown', 'src/play/App.jsx', once('.items.filter((it) => it.from === q.id)', '.items.filter((it) => it.from === q.id).slice(1)')],
   ['the leaf too wide for a phone', 'src/play/play.css', once('.choices { display: grid;', '.choices { min-width: 480px; display: grid;')],
   ['preview cannot start', 'src/play/App.jsx', once('const saved = preview ? null : storage.load(slot.key)', 'const saved = !preview && storage.load(slot.key)')],
+  ['no offline worker', 'src/play/main.jsx', once('\nkeepOffline()\n', '\n')],
   ['an error in the console', 'src/play/main.jsx', once("import App from './App.jsx'", "import App from './App.jsx'\nconsole.error('mutant')")],
 ]
 
 function copyRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sack-play-mutant-'))
   for (const part of ['src', 'scripts', 'content']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true })
-  for (const f of ['index.html', 'play.html', 'vite.config.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f))
+  for (const f of ['index.html', 'play.html', 'gm.html', 'vite.config.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f))
+  fs.cpSync(path.join(ROOT, 'public'), path.join(dir, 'public'), { recursive: true })
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'))
   return dir
 }
