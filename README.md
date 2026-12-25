@@ -74,7 +74,7 @@ This runs a class of 30 through the console: the class set up by hand (one chara
 npm run check:console-mutants
 ```
 
-This breaks the console sixteen ways (the debrief reading out the instructor's note, a click on the city opening no place, nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
+This breaks the console seventeen ways (the debrief reading out the instructor's note, a click on the city opening no place, a doubled character's two players merged on the endgame sheet, nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
 
 ```bash
 npm run check:pin

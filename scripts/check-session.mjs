@@ -219,6 +219,11 @@ for (let run = 0; run < 40; run++) {
   const e = endgameBlock(content, results, roster, size)
   t.eq([e.nefasTotal, e.endgameNefas], [nefas, Math.max(0, Math.round((nefas * 10) / size))], `class ${run}: nefas, raw and per ten`)
   t.eq(qualityTally(content, results, size).find((x) => x.quality === 'Violence').count, violence, `class ${run}: violence counted`)
+  // Holders on the instructor's sheet are told apart by the namer, so a doubled character's two players never merge.
+  const named = endgameBlock(content, results, roster, size, (r) => `holder:${r.student}`)
+  const held = [...named.relics, ...named.regalia, ...named.claims]
+  const wantHeld = results.flatMap((r) => r.items.filter((it) => it.tags.includes('relic') || it.tags.includes('regalia') || /Claim|Great House|Warehouse/.test(it.name)).map(() => `holder:${r.student}`)).sort()
+  t.eq(held.map((h) => h.holder).sort(), wantHeld, `class ${run}: each holding named by its own student`)
   // Every student matched to the right claim, even when doubled.
   for (const x of results) {
     const a = claiming.assignments.find((y) => y.student === x.student)

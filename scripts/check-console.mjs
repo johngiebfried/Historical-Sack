@@ -96,14 +96,16 @@ function play(region, position, picks) {
   let marks = 0, fama = 0, nefas = 0
   const qualities = []
   const prizes = []
+  const held = []
   seq.forEach((id, i) => {
     const q = Q.get(id)
     const c = q.choices.find((x) => x.key === picks[i])
     marks += c.marks; fama += c.fama; nefas += c.nefas ?? 0
     if (q.shared && c.quality) qualities.push(c.quality)
     if (c.item) prizes.push(c.item)
+    if (c.item) held.push({ item: c.item, tags: c.tags })
   })
-  return { seq, marks, fama, nefas, collected: Math.max(0, marks), qualities, prizes }
+  return { seq, marks, fama, nefas, collected: Math.max(0, marks), qualities, prizes, held }
 }
 
 /** The IM's sack order for the class as set up here. */
@@ -339,7 +341,12 @@ for (const [i, a] of assignments.entries()) {
   let r
   if (i < 2) r = await playForReal(a)
   else {
-    const picks = sceneSeq(a.region, a.position).map((id) => any(Q.get(id).choices.map((c) => c.key)))
+    // The doubled character's second player takes a prize where the scenes offer one, so the endgame must tell the two players apart.
+    const keep = (c) => Boolean(c.item)
+    const picks = sceneSeq(a.region, a.position).map((id) => {
+      const cs = Q.get(id).choices
+      return byName(a.name).second && cs.some(keep) ? cs.find(keep).key : any(cs.map((c) => c.key))
+    })
     const t = play(a.region, a.position, picks)
     const silver = any([0, t.collected, Math.floor(rand() * (t.collected + 1))])
     r = { picks, silver, code: encodeResult({ characterId: byName(a.name).characterId, region: a.region, position: a.position, picks }, silver) }
@@ -487,6 +494,23 @@ for (const row of table) {
   const r = results.get(name)
   if (!r) { ok(refused.includes(name) && place === 'refused' && fama === '0', `${name}: refuser row ${JSON.stringify(row)}`); continue }
   eq([fama, coll, silver, kept, nefas], [`${r.fama > 0 ? '+' : ''}${r.fama}`, String(r.collected), String(r.silver), String(r.collected - r.silver), String(r.nefas)], `${name}: endgame row`)
+}
+// Every relic and piece of regalia is listed with the student who holds it, a doubled character's second player by their own name.
+{
+  const holders = (await page.locator('.holders').innerText()).replace(/\s+/g, ' ')
+  // The sheet's forms, worked out here: "Item (holder)" for relics, regalia, houses and claims; "holder: +n kind" for votes.
+  const lineFor = (name, { item, tags }) => {
+    const v = item.match(/\+(\d+) votes? (in the imperial election|on [^;)]*)/)
+    if (v) return `${name}: +${v[1]} ${v[2].startsWith('in the imperial') ? 'imperial election' : 'committee'}`
+    if (tags.includes('relic') || tags.includes('regalia') || /Claim|Great House|Warehouse/.test(item)) return `${item.split(' (')[0]} (${name})`
+    return null
+  }
+  const want = [...results.entries()].flatMap(([name, r]) => r.held.map((h) => lineFor(name, h)).filter(Boolean))
+  eq(want.filter((w) => !holders.includes(w)), [], 'endgame: each holding named with its holder')
+  const second = [...results.keys()].find((n) => / \(2\)$/.test(n))
+  const secondHolds = second ? results.get(second).held.map((h) => lineFor(second, h)).filter(Boolean) : []
+  ok(secondHolds.length > 0, `test setup: the doubled character's second player holds something the sheet names (${second}: ${second && results.get(second).seq.join(', ')})`)
+  if (secondHolds.length) ok(holders.includes(second), 'endgame: the second player of a doubled character is named as such')
 }
 await page.getByRole('button', { name: 'Copy as text' }).click()
 await page.getByText('Copied.').waitFor()

@@ -68,11 +68,16 @@ export function endgameNefas(nefasTotal, classSize) {
 
 const VOTES = /\+(\d+) votes? (in the imperial election|on [^;)]*)/
 
-/** What the Endgame Calculator and the Phase Four committees need. Holders are named here: this is the instructor's sheet. */
-export function endgameBlock(content, results, roster, classSize) {
+/**
+ * What the Endgame Calculator and the Phase Four committees need. Holders are
+ * named here: this is the instructor's sheet. `nameOf(result)`, if given,
+ * names each holder; the console passes one that tells apart two students
+ * playing the same character.
+ */
+export function endgameBlock(content, results, roster, classSize, nameOf = null) {
   const name = (id) => roster.find((c) => c.id === id)?.name ?? `Character ${id}`
   const nefasTotal = results.reduce((s, r) => s + r.nefas, 0)
-  const items = results.flatMap((r) => r.items.map((it) => ({ ...it, holder: name(r.characterId), characterId: r.characterId })))
+  const items = results.flatMap((r) => r.items.map((it) => ({ ...it, holder: nameOf ? nameOf(r) : name(r.characterId), characterId: r.characterId })))
   const picked = (qid, key) => results.filter((r) => r.seq.includes(qid) && r.picks[r.seq.indexOf(qid)] === key)
   const votes = items
     .map((it) => {

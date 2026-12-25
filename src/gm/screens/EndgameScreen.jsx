@@ -17,7 +17,7 @@ export default function EndgameScreen({ session }) {
   const [copied, setCopied] = useState('')
   const { results, broken } = useMemo(() => resultsOf(session, content, roster), [session])
   const progress = progressOf(session)
-  const e = useMemo(() => endgameBlock(content, results, roster, session.students.length), [results, session.students.length])
+  const e = useMemo(() => endgameBlock(content, results, roster, session.students.length, (r) => studentName(session, r.student)), [results, session])
   const claiming = useMemo(() => claimingOf(session), [session])
 
   const rows = session.order.map((id) => {
