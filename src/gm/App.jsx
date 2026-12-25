@@ -78,7 +78,7 @@ export default function App() {
   return (
     <div className={`gm ${step.projector ? 'is-projector' : ''}`}>
       <header className="gm-bar">
-        <span className="display gm-title">The Sack of Constantinople <span className="gm-sub">instructor&rsquo;s console</span></span>
+        <span className="display gm-title"><span className="gm-title-long">The Sack of Constantinople </span><span className="gm-title-short" aria-hidden="true">The Sack </span><span className="gm-sub">instructor&rsquo;s console</span></span>
         <nav className="gm-steps" aria-label="Steps">
           {STEPS.map((s, i) => (
             <button key={s.key} type="button" className={s.key === step.key ? 'on' : ''} aria-current={s.key === step.key ? 'page' : undefined} onClick={() => go(s.key)}>

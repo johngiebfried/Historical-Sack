@@ -109,6 +109,7 @@ export default function ClaimScreen({ session, update, go }) {
               <button type="button" className="region-button simeon" onClick={() => doClaim('H', true)} aria-keyshortcuts="7">
                 <span className="display region-name">St Simeon</span>
                 <span className="meta">The Golden Horn&rsquo;s seventh path: takes no place; any number may go</span>
+                <span className="meta short-note">no place; any number</span>
               </button>
             </div>
             <div className="gm-toolbar">

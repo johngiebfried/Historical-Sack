@@ -8,9 +8,10 @@
 .gm.is-projector { height: 100vh; height: 100dvh; overflow: hidden; }
 
 .gm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.2rem; padding: 0.5rem 16px; border-bottom: 2px solid #000; }
-.gm-title { font-size: 1.05rem; color: var(--vellum); }
+.gm-title { font-size: 1.05rem; color: var(--vellum); white-space: nowrap; }
+.gm-title-short { display: none; }
 .gm-sub { text-transform: none; letter-spacing: 0; color: var(--vellum-deep); font-size: 0.85rem; margin-left: 0.4rem; }
-.gm-steps { display: flex; flex-wrap: wrap; gap: 0.25rem; flex: 1; }
+.gm-steps { display: flex; flex-wrap: wrap; gap: 0.25rem; flex: 1; justify-content: center; }
 .gm-steps button { background: none; border: 1.5px solid transparent; color: var(--vellum-deep); padding: 0.3rem 0.65rem; cursor: pointer; font-size: 0.98rem; }
 .gm-steps button:hover { border-color: rgba(239, 226, 196, 0.35); color: var(--vellum); }
 .gm-steps button.on { border-color: var(--gold); color: var(--vellum-lit); background: rgba(201, 162, 39, 0.12); }
@@ -110,6 +111,7 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .region-button:hover:not([disabled]) { background: var(--vellum-deep); }
 .region-button[disabled] { opacity: 0.45; cursor: default; }
 .region-button.simeon { border-style: dashed; }
+.short-note { display: none; }
 .region-name { font-size: 1.05rem; }
 .keys { margin: 0; font-size: 0.8rem; }
 .queue { color: var(--vellum-deep); font-family: var(--plain); }
@@ -136,15 +138,17 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .reveal-steps { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 10px 16px; align-items: center; }
 .reveal-steps button { background: none; border: 1.5px solid rgba(239, 226, 196, 0.25); color: var(--vellum-deep); padding: 0.3rem 0.7rem; cursor: pointer; }
 .reveal-steps button.on { border-color: var(--gold); color: var(--vellum-lit); }
-.reveal-body { overflow-y: auto; padding: 1rem clamp(16px, 4vw, 4rem); display: grid; gap: 1.2rem; align-content: center; justify-items: center; }
+.reveal-body { overflow-y: auto; padding: 1rem clamp(16px, 4vw, 4rem); display: grid; gap: 1.2rem; align-content: safe center; justify-items: center; }
 .reveal-title { font-size: clamp(1.8rem, 3.6vw, 3rem); margin: 0; color: var(--vellum-lit); text-align: center; }
 .reveal-lede { font-size: 1.4rem; }
-.qualities { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; width: 100%; max-width: 1400px; }
-.quality { padding: 1.2rem; display: grid; gap: 0.4rem; align-content: start; border-top: 8px solid; }
-.quality-name { font-size: clamp(1.3rem, 2vw, 1.8rem); }
-.quality-band { font-size: clamp(1.8rem, 3.2vw, 2.8rem); color: var(--ink); }
-.quality-meaning { font-family: var(--plain); color: var(--ink-soft); line-height: 1.45; }
-.quality-say { font-size: 1.15rem; }
+.qualities { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(0.8rem, 1.2vw, 1.6rem); width: 100%; max-width: 1760px; }
+.quality { padding: clamp(1rem, 1.5vw, 2rem); display: grid; gap: clamp(0.3rem, 0.6vw, 0.8rem); align-content: start; border-top: 8px solid; min-height: clamp(13rem, 30vh, 24rem); }
+.quality-name { font-size: clamp(1.2rem, 1.8vw, 2.2rem); }
+.quality { container-type: inline-size; }
+/* As large as the card allows for the longest word ("overwhelming" is twelve letters). */
+.quality-band { font-size: min(4.2rem, calc(150cqi / var(--chars, 12))); letter-spacing: 0.04em; color: var(--ink); white-space: nowrap; }
+.quality-meaning { font-family: var(--plain); color: var(--ink-soft); line-height: 1.45; font-size: clamp(1rem, 1.05vw, 1.35rem); }
+.quality-say { font-size: clamp(1.1rem, 1.2vw, 1.5rem); }
 .quality-hidden { background: linear-gradient(160deg, #3a2a20, #241a14); color: var(--vellum); cursor: pointer; min-height: 15rem; display: grid; place-items: center; align-content: center; gap: 1.2rem; font: inherit; text-align: center; }
 .quality-hidden:hover { filter: brightness(1.15); }
 .quality-seal { width: 4.2rem; height: 4.2rem; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.5); }
@@ -154,8 +158,8 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .deed { max-width: 900px; width: 100%; padding: clamp(1.2rem, 3vw, 2.4rem); display: grid; gap: 0.8rem; }
 .deed-who { font-size: clamp(1.5rem, 2.6vw, 2.2rem); margin: 0; display: grid; gap: 0.3rem; }
 .deed-factions { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; text-transform: none; letter-spacing: 0; font-size: 1.05rem; color: var(--ink-soft); }
-.deed-choice { margin: 0; font-size: clamp(1.15rem, 1.8vw, 1.45rem); font-style: italic; color: var(--ink-soft); }
-.deed-outcome { margin: 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.5; }
+.deed-choice { margin: 0; font-size: clamp(1.05rem, min(1.8vw, 2.9vh), 1.45rem); font-style: italic; color: var(--ink-soft); }
+.deed-outcome { margin: 0; font-size: clamp(1.1rem, min(2vw, 3.2vh), 1.6rem); line-height: 1.5; }
 .silver { max-width: 900px; width: 100%; padding: clamp(1.2rem, 3vw, 2.4rem); display: grid; gap: 0.8rem; }
 .silver-head { font-size: clamp(1.8rem, 3.4vw, 2.8rem); margin: 0; }
 .silver-bar { position: relative; height: 2.2rem; border: 2px solid var(--ink); background: var(--vellum-lit); }
@@ -195,6 +199,35 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .choices-print { list-style: none; padding: 0; margin: 0.3rem 0; display: grid; gap: 0.3rem; }
 .box { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #222; vertical-align: -0.1em; }
 .print-meta { color: #444; font-style: italic; }
+
+/* A projector at 1280 wide: one header row, the long title shortened. */
+@media (max-width: 1500px) {
+  .gm-sub { display: none; }
+}
+@media (max-width: 1380px) {
+  .gm-title-long { display: none; }
+  .gm-title-short { display: inline; }
+  .gm-bar { gap: 0.4rem 0.8rem; padding-block: 0.4rem; }
+  .gm-steps button { padding: 0.25rem 0.45rem; font-size: 0.92rem; }
+  .gm-file { gap: 0.7rem; font-size: 0.85rem; }
+}
+/* A short projector (720 high): the claiming rail fits without scrolling. */
+@media (max-height: 820px) {
+  .claim-rail { padding: 8px; gap: 8px; }
+  .joincard, .now { padding: 0.6rem 0.8rem; gap: 0.2rem; }
+  .joincard-code { font-size: clamp(1.9rem, 3vw, 2.6rem); }
+  .joincard .meta { display: none; }
+  .now-name { font-size: clamp(1.2rem, 2vw, 1.7rem); }
+  .region-buttons { grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+  .region-button { padding: 0.3rem 0.5rem; }
+  .region-button .region-name { font-size: 0.95rem; }
+  .region-button.simeon .meta { display: none; }
+  .region-button.simeon .short-note { display: inline; }
+  .keys { display: none; }
+  .queue { display: none; }
+  .reveal-body { padding-block: 0.6rem; gap: 0.8rem; }
+  .reveal-title { font-size: clamp(1.5rem, 3vw, 2.4rem); }
+}
 
 @media (max-width: 900px) {
   .order-cols, .codes-cols, .claim, .reveal-city { grid-template-columns: 1fr; }

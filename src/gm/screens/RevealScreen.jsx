@@ -105,7 +105,8 @@ export default function RevealScreen({ session }) {
       {key === 'qualities' && (
         <div className="reveal-body">
           <h2 className="display reveal-title">The sack of Constantinople</h2>
-          <div className="qualities">
+          {/* One size for all four band words, set by the longest, so a bigger word never reads as a bigger share. */}
+          <div className="qualities" style={{ '--chars': Math.max(...tally.map((q) => q.label.length)) }}>
             {tally.map((q, i) => (i < turned ? (
               <div key={q.quality} className="quality vellum ink-frame turned" style={{ borderTopColor: QUALITY_COLOURS[q.quality] }}>
                 <span className="display quality-name" style={{ color: QUALITY_COLOURS[q.quality] }}>{q.quality}</span>
