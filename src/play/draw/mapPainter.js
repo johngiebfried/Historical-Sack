@@ -44,18 +44,39 @@ export function regionAt(map, x, z) {
   return null
 }
 
-export function createPainter(map, regionNames) {
+/**
+ * Where a base image's pixel falls in world units, by the map's calibration:
+ * x = a·px + b·py + c, z = d·px + e·py + f.
+ */
+export function imageToWorld(affine, px, py) {
+  const [a, b, c, d, e, f] = affine
+  return { x: a * px + b * py + c, z: d * px + e * py + f }
+}
+
+/** The reverse: the base image's pixel for a world point. */
+export function worldToImage(affine, x, z) {
+  const [a, b, c, d, e, f] = affine
+  const det = a * e - b * d
+  return { px: (e * (x - c) - b * (z - f)) / det, py: (a * (z - f) - d * (x - c)) / det }
+}
+
+/**
+ * `image`, when the map has a base image, is the loaded picture (or a function
+ * returning it); until it has loaded the plan is drawn without it.
+ */
+export function createPainter(map, regionNames, { image = null } = {}) {
   const geo = map.geo
   // A fixed scatter of houses inside the walls, the same on every draw.
   const houses = []
   const r = rng(11)
-  for (let i = 0; i < 900 && houses.length < 340; i++) {
+  for (let i = 0; geo && i < 900 && houses.length < 340; i++) {
     const x = -30 + r() * 64
     const z = -20 + r() * 44
     if (x > geo.landWall.x + 0.6 && inside(geo.peninsula, x, z)) houses.push([x, z, r()])
   }
 
-  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true, tint = 0.07, hover = null, overlay = null, underlay = null }) {
+  // placeholder: 'full' draws the drawn plan; 'outline' its coast over the base image (for calibrating); 'none' neither.
+  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true, tint = 0.07, hover = null, overlay = null, underlay = null, placeholder }) {
     const scale = Math.min(W, H * 1.35) / view.span
     const X = (x) => W / 2 + (x - view.cx) * scale
     const Y = (z) => H / 2 + (z - view.cz) * scale
@@ -103,6 +124,22 @@ export function createPainter(map, regionNames) {
       },
     }
 
+    const img = typeof image === 'function' ? image() : image
+    const drawn = placeholder ?? (map.image ? 'none' : 'full')
+    if (drawn !== 'full' || !geo) {
+      // The instructor's map: the base image, laid into world units by its calibration.
+      ctx.fillStyle = '#e9dcbc'; ctx.fillRect(0, 0, W, H)
+      if (map.image?.affine && img?.complete && img.naturalWidth) {
+        const [a, b, c, d, e, f] = map.image.affine
+        ctx.save()
+        ctx.transform(scale * a, scale * d, scale * b, scale * e, W / 2 + (c - view.cx) * scale, H / 2 + (f - view.cz) * scale)
+        ctx.drawImage(img, 0, 0)
+        ctx.restore()
+      }
+      if (drawn === 'outline' && geo) {
+        for (const g of [geo.peninsula, geo.europe, geo.asia, geo.galata]) poly(g, null, 'rgba(163,43,37,0.85)', 2)
+      }
+    } else {
     // Water, with the scribe's wavelets.
     ctx.fillStyle = '#86a3a1'; ctx.fillRect(0, 0, W, H)
     ctx.strokeStyle = 'rgba(30,59,69,0.35)'; ctx.lineWidth = 1
@@ -141,6 +178,7 @@ export function createPainter(map, regionNames) {
       ctx.beginPath(); ctx.moveTo(X(lw.x - dx), Y(lw.from)); ctx.lineTo(X(lw.x - dx), Y(lw.to)); ctx.stroke()
     }
     for (let z = lw.from + 1; z < lw.to; z += 2.2) glyphs.tower(lw.x, z, 0.55)
+    }
 
     // Regions: the player's tinted and outlined; all named before a run starts.
     const big = Math.max(12, Math.min(20, scale * 1.6))
@@ -167,9 +205,23 @@ export function createPainter(map, regionNames) {
       if (p.big) label(p.name, p.at[0], p.at[1], { size: big - 1 })
       else if (scale > 9) label(p.name, p.at[0], p.at[1], { size: big - 4, align: p.align ?? 'center' })
     }
+    // The route's numbered stops are drawn over everything; a region's name steps up or down out of their way.
+    const discs = (route ?? []).slice(1).map((p) => ({ cx: X(p.x), cy: Y(p.z), r: Math.max(9, scale * 0.9) + 3 }))
+    const clearOf = (text, size, x, y) => {
+      ctx.font = `${size}px Hand, Georgia, serif`
+      const hw = ctx.measureText(text).width / 2, hh = size * 0.6
+      return discs.every((d) => {
+        const nx = Math.max(x - hw, Math.min(d.cx, x + hw)), ny = Math.max(y - hh, Math.min(d.cy, y + hh))
+        return (nx - d.cx) ** 2 + (ny - d.cy) ** 2 > d.r * d.r
+      })
+    }
     for (const [k, reg] of Object.entries(map.regions)) {
       if (region && k !== region) continue
-      label(regionNames[k].replace(/^The /, ''), reg.label[0], reg.label[1], { size: big + (k === region || k === hover ? 3 : 0), color: k === region || k === hover ? RUB : INK })
+      const text = regionNames[k].replace(/^The /, '')
+      const size = big + (k === region || k === hover ? 3 : 0)
+      const x = X(reg.label[0]), y = Y(reg.label[1])
+      const dy = [0, -1, 1, -2, 2, -3, 3].map((n) => n * size * 1.1).find((d) => clearOf(text, size, x, y + d)) ?? 0
+      label(text, reg.label[0], reg.label[1] + dy / scale, { size, color: k === region || k === hover ? RUB : INK })
     }
     // Whatever the page lays over the plan (the console's claims, the class's sack), drawn with the same transform.
     overlay?.({ ctx, X, Y, scale, label, big, t })

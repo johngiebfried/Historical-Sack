@@ -6,6 +6,7 @@
  * eases between the whole city, the region and the current stop.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { loadBaseImage } from './draw/baseImage.js'
 import { createPainter } from './draw/mapPainter.js'
 import { map, regionNames } from './game.js'
 
@@ -74,7 +75,8 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    const paint = createPainter(map, regionNames)
+    const base = loadBaseImage(map, () => { live.current.dirty = true })
+    const paint = createPainter(map, regionNames, { image: base })
     const clock = { last: performance.now(), lastDraw: 0, raf: 0 }
     const size = { W: 0, H: 0, dpr: 1 }
     const resize = () => {

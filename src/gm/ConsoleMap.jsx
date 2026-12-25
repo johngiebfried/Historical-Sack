@@ -4,6 +4,7 @@
  * can be clicked when the screen wants them to be.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { loadBaseImage } from '../play/draw/baseImage.js'
 import { createPainter, toWorld, regionAt } from '../play/draw/mapPainter.js'
 import { map, regionNames } from './store.js'
 
@@ -22,7 +23,8 @@ export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, ca
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    const paint = createPainter(map, regionNames)
+    const base = loadBaseImage(map, () => { props.current.dirty = true })
+    const paint = createPainter(map, regionNames, { image: base })
     const clock = { raf: 0, last: 0, dpr: 1 }
     const draw = (now) => {
       const p = props.current

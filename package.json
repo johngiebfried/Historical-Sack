@@ -17,7 +17,9 @@
     "check:play": "vite build && node scripts/check-dist.mjs && node scripts/check-play.mjs",
     "check:console": "vite build && node scripts/check-console.mjs",
     "check:play-mutants": "node scripts/check-play-mutants.mjs",
-    "check:console-mutants": "node scripts/check-console-mutants.mjs"
+    "check:console-mutants": "node scripts/check-console-mutants.mjs",
+    "check:pin": "vite build && node scripts/check-pin.mjs",
+    "check:pin-mutants": "node scripts/check-pin-mutants.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

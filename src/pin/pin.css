@@ -1,0 +1,38 @@
+/* The pin tool: the map on the left, the steps on a vellum sheet on the right. */
+#root { min-height: 100%; }
+.pin { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.pin-bar { display: flex; gap: 1rem; align-items: baseline; padding: 0.5rem 16px; border-bottom: 2px solid #000; color: var(--vellum); }
+.pin-bar .meta { color: var(--vellum-deep); }
+.pin-message { background: var(--gold); color: var(--ink); text-align: center; padding: 0.3rem 16px; font-family: var(--plain); }
+.pin-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 430px); }
+.pin-stage { position: relative; min-height: 0; }
+.pin-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.pin-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
+.pin-zoom button { background: rgba(28, 21, 18, 0.8); color: var(--vellum); border: 1.5px solid rgba(239, 226, 196, 0.45); min-width: 2rem; padding: 0.3rem 0.6rem; cursor: pointer; }
+.pin-panel { overflow-y: auto; background: var(--vellum); color: var(--ink); padding: 1rem; display: grid; gap: 1rem; align-content: start; border-left: 2px solid #000; }
+.pin-panel h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.pin-panel p { margin: 0.3rem 0; font-family: var(--plain); font-size: 0.93rem; line-height: 1.45; }
+.pin-panel section { display: grid; gap: 0.4rem; }
+.anchors { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.anchors li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; }
+.anchors button[aria-pressed], .pin-list button { text-align: left; background: var(--vellum-lit); border: 1.5px solid rgba(43, 33, 24, 0.5); padding: 0.3rem 0.5rem; cursor: pointer; color: var(--ink); font-family: var(--plain); font-size: 0.9rem; }
+.anchors button[aria-pressed='true'], .pin-list button.on { background: var(--ink); color: var(--vellum-lit); }
+.pin-list { display: grid; gap: 0.3rem; max-height: 40vh; overflow-y: auto; }
+.pin-list details { display: grid; }
+.pin-list summary { cursor: pointer; font-family: var(--hand); padding: 0.2rem 0; }
+.pin-list button { display: block; width: 100%; margin: 0.12rem 0; }
+.shape { display: grid; gap: 0.3rem; font-family: var(--plain); font-size: 0.9rem; }
+.shape label { display: grid; grid-template-columns: 4rem 1fr; align-items: center; }
+.phone { margin: 0; display: grid; gap: 0.3rem; justify-items: start; }
+.phone canvas { border: 2px solid var(--ink); }
+.warn { color: var(--rubric-deep); font-family: var(--plain); font-size: 0.9rem; margin: 0; padding-left: 1.1rem; }
+.gm-check { font-family: var(--plain); font-size: 0.93rem; display: flex; gap: 0.4rem; align-items: center; }
+.gm-toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); justify-self: start; }
+.seg button { background: var(--vellum-lit); border: none; border-right: 1.5px solid var(--ink); padding: 0.4rem 0.9rem; cursor: pointer; color: var(--ink); }
+.seg button:last-child { border-right: none; }
+.seg button[aria-pressed='true'] { background: var(--ink); color: var(--vellum-lit); }
+.linklike { background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; font: inherit; }
+.linklike.dark { color: var(--lapis); }
+code { font-size: 0.88em; }
+@media (max-width: 800px) { .pin-main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; } .pin { height: auto; } }

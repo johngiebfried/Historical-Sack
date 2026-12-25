@@ -17,11 +17,12 @@ There is no server. Everything travels in short codes. Once a page has loaded, i
 | `src/data/sack.json` | Built from `content/` by `npm run content`. Don't edit by hand |
 | `src/data/sack-student.json` | Built alongside it: the same, less nefas and the instructor's notes. The student page ships only this |
 | `src/data/sack-notes.json` | Built alongside it: the instructor's notes alone, which preview mode loads on demand |
-| `src/data/map.json` | Where each scene stands on the plan, and the placeholder plan itself. Replaced in phase 5 |
+| `src/data/map.json` | Where each scene stands on the plan, and the placeholder plan itself. Made anew with the pin tool when the instructor's map arrives (phase 5) |
 | `src/data/roster.json` | The 52 characters, copied from the siege (`fourth-crusade-siege/src/data/characters.json`) |
 | `src/core/` | The rules, as plain JavaScript with no dependencies: order of play, scoring, claiming, codes, the class tally |
 | `src/play/` | The student page: `play.html`, or `play.html#preview` for any place |
 | `src/gm/` | The instructor's console: `gm.html` |
+| `src/pin/` | The pin tool, `pin.html`: lays the instructor's own map under the sack and writes a new `map.json` |
 | `src/styles/`, `src/fonts/` | The manuscript look shared with the siege, and the bundled MedievalSharp (OFL), cut to the characters the content uses |
 | `scripts/` | Build, checks, the whole-sack simulation, the mutation suite, the balance report |
 | `docs/RULINGS.md` | Every decision and who made it. **Read before changing a rule** |
@@ -75,6 +76,18 @@ npm run check:console-mutants
 
 This breaks the console fourteen ways (nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
 
+```bash
+npm run check:pin
+```
+
+This swaps the map end to end. It draws a test map with a known scale, turn and offset, calibrates it in the pin tool from the eight landmarks, and requires the fit to land every landmark within a fifth of a block and the image to be drawn where the fit puts it. It drags a stop, places the way in, resizes a region, reloads, and downloads the map. Then it builds a copy of the site with that map.json and image, and nothing else changed, and runs the map checks and the student-page check on it. The student page and the console must both draw the new map.
+
+```bash
+npm run check:pin-mutants
+```
+
+This breaks the swap nine ways (a bad fit, clicks read in the wrong place, the image drawn unturned or not at all, a drag that doesn't stick, the calibration lost on download or reload, the image left out of the site, a region that won't resize) and confirms the check catches each.
+
 To look at the page while editing:
 
 ```bash
@@ -96,6 +109,17 @@ Then open `/play.html#preview` to play any place, with the instructor's source n
 7. **Print.** Join slips, the claiming and tally sheets, and the paper sack (a leaf per place, and the key).
 
 The class is saved in the browser after every change. **Save to file** writes it out, so a sack can carry over to another day or computer; **Open a file** brings it back.
+
+## Your own map
+
+The plan the game draws now is a placeholder. To put your own map under the sack, open `pin.html` (on the site, or `npm run dev`):
+
+1. **Open the base image**: a scan or drawing of the city, as PNG, JPEG or WebP. It stays on your computer.
+2. **Calibrate.** Choose a landmark (Hagia Sophia, the Golden Gate and so on) and click where it stands on your map. Do this for four or more, spread across the city. The tool fits the image to the game's plan and reports how far off each landmark is. A good fit misses by well under one city block.
+3. **Pin.** Drag each scene's stop onto its building, and set the way in, the five regions (place, size, turn) and the names. A phone-sized preview shows how a student will see each stop.
+4. **Download map.json.** Put it and the image in `src/data/`, replacing the old map.json, and run `npm run check`. That check confirms the image is there, its size matches, and every stop lies on it.
+
+Nothing else changes. Stops, regions and routes stay in the game's own units, so the student page's zooms and the console's views keep working. The tool keeps your work in the browser between visits. If you reload, open the same image again and its calibration comes back. Before the map goes in, the rights to the image need to be cleared, because the site is public.
 
 ```bash
 npm run check:release
