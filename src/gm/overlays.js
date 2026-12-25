@@ -4,6 +4,8 @@
  * painter, which hands it the plan's transform.
  */
 import { map, factionOf, QUALITY_COLOURS } from './store.js'
+import { figureSize } from '../play/draw/mapPainter.js'
+import { pathCache, pointAlong, streetGraph } from '../play/draw/streets.js'
 
 const INK = '#2b2118'
 
@@ -122,61 +124,76 @@ export function claimsOverlay({ claims, next, capacity = 1 }) {
  * `smoke` maps region → 0..1.
  */
 /**
- * The road refugees took out of the city: from its heart to the Golden Gate
- * and on past the walls (Choniates went out by the Golden Gate, Mag. 323–24).
- * Taken from the map file, so a pinned map moves it too; none if the map
- * names no Golden Gate.
+ * The road refugees took out of the city: from the Great Church along the
+ * streets to the Golden Gate, and on past the walls into Thrace (Choniates
+ * went out by the Golden Gate and made for Selymbria, Mag. 323–26). Taken from
+ * the map file, so a pinned map moves it too; none if the map names no Golden Gate.
+ * Returns { pts, gate }: the way as points, and the gate.
  */
 export function refugeeRoad(m = map) {
   const gate = m.places?.find((p) => /golden gate/i.test(p.name))
   if (!gate) return null
   const [gx, gz] = gate.glyphAt ?? gate.at
+  const church = m.places?.find((p) => /hagia sophia/i.test(p.name))
   const stops = Object.values(m.stops)
-  const sx = stops.reduce((a, p) => a + p.x, 0) / stops.length, sz = stops.reduce((a, p) => a + p.z, 0) / stops.length
-  const dx = gx - sx, dz = gz - sz, len = Math.hypot(dx, dz) || 1
-  // A gentle bend, as a road through streets would make; past the gate, six blocks west into Thrace (Choniates' party made for Selymbria, Mag. 326). World x runs east on any map.
-  const bend = { x: sx + dx * 0.5 - (dz / len) * len * 0.12, z: sz + dz * 0.5 + (dx / len) * len * 0.12 }
-  return { from: { x: sx, z: sz }, bend, gate: { x: gx, z: gz }, beyond: { x: gx - 6, z: gz - 0.8 } }
+  const from = church ? { x: (church.glyphAt ?? church.at)[0], z: (church.glyphAt ?? church.at)[1] }
+    : { x: stops.reduce((a, p) => a + p.x, 0) / stops.length, z: stops.reduce((a, p) => a + p.z, 0) / stops.length }
+  const g = streetGraph(m.geo)
+  const inCity = g ? pathCache(g)(from, { x: gx, z: gz }) : [from, { x: gx, z: gz }]
+  // Past the gate, west into Thrace (world x runs east on any map).
+  return { pts: [...inCity, { x: gx - 7, z: gz - 0.6 }], gate: { x: gx, z: gz } }
 }
 
-/** A point a fraction u along the road (0 the city's heart, 1 past the gate). */
-export function alongRoad(road, u) {
-  const k = 0.82 // the gate sits this far along
-  if (u <= k) {
-    const v = u / k, a = (1 - v) * (1 - v), b = 2 * v * (1 - v), c = v * v
-    return { x: a * road.from.x + b * road.bend.x + c * road.gate.x, z: a * road.from.z + b * road.bend.z + c * road.gate.z }
-  }
-  const v = (u - k) / (1 - k)
-  return { x: road.gate.x + (road.beyond.x - road.gate.x) * v, z: road.gate.z + (road.beyond.z - road.gate.z) * v }
-}
+/** A point a fraction u along the road (0 the Great Church, 1 well past the gate). */
+export const alongRoad = (road, u) => pointAlong(road.pts, u)
 
-function walker(ctx, x, y, s, bundle) {
-  ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.28)
-  ctx.beginPath(); ctx.arc(x, y - s * 1.35, s * 0.42, 0, Math.PI * 2); ctx.fill()
-  ctx.beginPath(); ctx.moveTo(x, y - s * 0.95); ctx.lineTo(x - s * 0.15, y - s * 0.1); ctx.moveTo(x - s * 0.15, y - s * 0.1); ctx.lineTo(x - s * 0.5, y + s * 0.6); ctx.moveTo(x - s * 0.15, y - s * 0.1); ctx.lineTo(x + s * 0.3, y + s * 0.6); ctx.stroke()
-  if (bundle) { ctx.fillStyle = '#7a6a55'; ctx.fillRect(x + s * 0.05, y - s * 1.05, s * 0.6, s * 0.5) }
+/** One small figure, shorter than a house: head, body, legs mid-stride; a bundle on the back for some. */
+function person(ctx, x, y, h, stride, bundle) {
+  const u = h / 10
+  ctx.beginPath(); ctx.arc(x, y - 8.6 * u, 1.5 * u, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.moveTo(x, y - 7 * u); ctx.lineTo(x, y - 3.4 * u)
+  ctx.lineTo(x - 2 * u * stride, y); ctx.moveTo(x, y - 3.4 * u); ctx.lineTo(x + 2 * u * stride, y); ctx.stroke()
+  if (bundle) ctx.fillRect(x - 2.6 * u, y - 7.4 * u, 2.2 * u, 2.6 * u)
 }
 
 export function revealOverlay({ routes, scenes, smoke, refugees = 0, show = { routes: true, marks: true, smoke: true, refugees: true } }) {
   const road = refugees ? refugeeRoad() : null
-  // Each walker's place in the column and pace, fixed, so the column reads as people, not a conveyor.
-  const walkers = Array.from({ length: refugees }, (_, i) => ({ u: (i + 0.5) / refugees, pace: 0.006 + (Math.sin(i * 3.7) + 1) * 0.002, side: Math.sin(i * 9.1) * 0.45, bundle: i % 3 === 0 }))
-  // A small fixed jitter per route, so thirty routes along the same streets read as a crowd, not one line.
-  const jitter = routes.map((_, i) => [Math.sin(i * 12.9898) * 0.45, Math.cos(i * 78.233) * 0.45])
+  // Each group on the road (a family, a household) has its place in the column, its pace and its size,
+  // fixed, so the column reads as people walking, not a conveyor.
+  const groups = Array.from({ length: refugees }, (_, i) => ({
+    u: (i + 0.5) / refugees,
+    pace: 0.004 + (Math.sin(i * 3.7) + 1) * 0.0015,
+    side: Math.sin(i * 9.1) * 0.18,
+    people: Array.from({ length: 2 + (i % 3) }, (_, j) => ({ back: j * 0.32 + Math.abs(Math.sin(i * 5 + j)) * 0.12, off: Math.sin(i * 7 + j * 3.3) * 0.16, child: j > 0 && (i + j) % 4 === 0, bundle: (i + j) % 3 === 0 })),
+  }))
+  // Each route along the streets, with a small fixed jitter, so thirty routes down the same street read as a crowd, not one line.
+  const way = pathCache(streetGraph(map.geo))
+  const routeWays = routes.map((ids) => {
+    const pts = [map.start, ...ids.map((id) => map.stops[id]).filter(Boolean)]
+    return pts.slice(1).flatMap((p, i) => way(pts[i], p).slice(i ? 1 : 0))
+  })
+  const jitter = routes.map((_, i) => [Math.sin(i * 12.9898) * 0.16, Math.cos(i * 78.233) * 0.16])
   return ({ ctx, X, Y, scale, t }) => {
     if (show.refugees !== false && road) {
-      // The road, faint, then the people on it.
-      ctx.setLineDash([scale * 0.5, scale * 0.6]); ctx.strokeStyle = 'rgba(90,74,55,0.45)'; ctx.lineWidth = Math.max(1.5, scale * 0.18)
-      ctx.beginPath()
-      for (let i = 0; i <= 40; i++) { const p = alongRoad(road, i / 40); if (i) ctx.lineTo(X(p.x), Y(p.z)); else ctx.moveTo(X(p.x), Y(p.z)) }
-      ctx.stroke(); ctx.setLineDash([])
-      const s = Math.max(3, Math.min(8, scale * 0.5))
-      for (const w of walkers) {
-        const u = (w.u + t * w.pace) % 1
-        const p = alongRoad(road, u), q = alongRoad(road, Math.min(1, u + 0.01))
-        const nx = -(q.z - p.z), nz = q.x - p.x, nl = Math.hypot(nx, nz) || 1
-        ctx.globalAlpha = u > 0.92 ? (1 - u) / 0.08 : u < 0.05 ? u / 0.05 : 1
-        walker(ctx, X(p.x + (nx / nl) * w.side), Y(p.z + (nz / nl) * w.side), s, w.bundle)
+      // The road out, faint, then the people on it: small figures in households, each shorter than a house.
+      ctx.setLineDash([Math.max(3, scale * 0.4), Math.max(3, scale * 0.5)]); ctx.strokeStyle = 'rgba(90,74,55,0.5)'; ctx.lineWidth = Math.max(1.2, scale * 0.1)
+      ctx.lineJoin = 'round'
+      ctx.beginPath(); road.pts.forEach((p, i) => (i ? ctx.lineTo(X(p.x), Y(p.z)) : ctx.moveTo(X(p.x), Y(p.z)))); ctx.stroke()
+      ctx.setLineDash([]); ctx.lineJoin = 'miter'
+      const { person: h } = figureSize(scale)
+      const total = road.pts.reduce((a, p, i) => (i ? a + Math.hypot(p.x - road.pts[i - 1].x, p.z - road.pts[i - 1].z) : 0), 0) || 1
+      ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(0.8, h * 0.14)
+      for (const g of groups) {
+        const u0 = (g.u + t * g.pace) % 1
+        ctx.globalAlpha = u0 > 0.94 ? (1 - u0) / 0.06 : u0 < 0.04 ? u0 / 0.04 : 1
+        for (const [j, pp] of g.people.entries()) {
+          const u = Math.max(0, u0 - pp.back / total)
+          const p = alongRoad(road, u), q = alongRoad(road, Math.min(1, u + 0.004))
+          const nx = -(q.z - p.z), nz = q.x - p.x, nl = Math.hypot(nx, nz) || 1
+          const side = g.side + pp.off
+          const stride = Math.sin(t * 7 + j * 1.7 + g.u * 40)
+          person(ctx, X(p.x + (nx / nl) * side), Y(p.z + (nz / nl) * side), pp.child ? h * 0.65 : h, stride, pp.bundle && !pp.child)
+        }
         ctx.globalAlpha = 1
       }
     }
@@ -199,12 +216,13 @@ export function revealOverlay({ routes, scenes, smoke, refugees = 0, show = { ro
     }
     if (show.routes) {
       ctx.lineWidth = Math.max(1.2, scale * 0.12); ctx.strokeStyle = 'rgba(163,43,37,0.28)'
-      routes.forEach((ids, i) => {
+      ctx.lineJoin = 'round'
+      routeWays.forEach((pts, i) => {
         const [jx, jz] = jitter[i]
-        ctx.beginPath(); ctx.moveTo(X(map.start.x + jx), Y(map.start.z + jz))
-        for (const id of ids) { const p = map.stops[id]; if (p) ctx.lineTo(X(p.x + jx * 0.4), Y(p.z + jz * 0.4)) }
+        ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(X(p.x + jx), Y(p.z + jz)) : ctx.moveTo(X(p.x + jx), Y(p.z + jz))))
         ctx.stroke()
       })
+      ctx.lineJoin = 'miter'
     }
     if (show.marks) {
       const most = Math.max(1, ...Object.values(scenes).map((s) => s.visits))

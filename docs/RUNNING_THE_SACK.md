@@ -80,13 +80,13 @@ Step 5, The sack, follows the IM's "Narrating the Sack":
 1. **The four qualities.** Each is a card you turn, showing the IM's band for Violence, Piety, Plunder and Sacrilege. The counts are hidden unless you tick the box.
 2. **Deeds worth telling.** These are told by faction, never by name.
 3. **The silver** handed in, against what Venice is owed (a hundred marks per crusader).
-4. **The city after.** Every route is drawn on the plan. Each place shows what was done there. Smoke rises where the sack ran harsh, and refugees fill the road to the Golden Gate.
+4. **The city after.** The whole map, with a card in the corner that you step through like slides. Each page adds one layer: the city as it stood, a third of it already ash from the fires of 1203–04; every route from the breach; what was done at each place; smoke where the sack ran harsh; households on the road to the Golden Gate. Each page has two or three sentences to read out. "Hide the card" clears the whole map.
 
 The arrow keys or a presentation clicker move the narration on. **Nefas never appears on this screen.**
 
 ### 5. Debrief
 
-Stay on the city. Click any place (or choose it from the list) to put what the sources say about it on the screen. This is a good point to ask which of the class's choices happened, and how we know. Some scenes are built for that question: the high altar of Hagia Sophia, the ciborium and the mules in the sanctuary.
+Stay on the city. Click any place (or choose it on the last page of the card) to put what the sources say about it on the card; the arrow keys or the clicker then step from place to place. This is a good point to ask which of the class's choices happened, and how we know. Some scenes are built for that question: the high altar of Hagia Sophia, the ciborium and the mules in the sanctuary.
 
 ## After class
 

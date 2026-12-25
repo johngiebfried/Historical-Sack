@@ -11,6 +11,7 @@ import { once, runMutants } from './lib/browser-mutants.mjs'
 
 const MUTANTS = [
   ['least squares fits only x', 'src/pin/calibrate.js', once('rz[i] += v[i] * z', 'rz[i] += v[i] * x')],
+  ['street points cannot be moved', 'src/pin/App.jsx', once('set: (m, [x, z]) => { m.geo.streets.nodes[id] = [round(x), round(z)] }', 'set: () => {}')],
   ['clicks ignore where the canvas sits on the page', 'src/pin/App.jsx', once('return [e.clientX - r.left, e.clientY - r.top]', 'return [e.clientX - r.left, e.clientY]')],
   ['the painter lays the image in unrotated', 'src/play/draw/mapPainter.js', once('ctx.transform(scale * a, scale * d, scale * b, scale * e,', 'ctx.transform(scale * a, 0, 0, scale * e,')],
   ['the painter never draws the base image', 'src/play/draw/mapPainter.js', once('ctx.drawImage(img, 0, 0)', '')],

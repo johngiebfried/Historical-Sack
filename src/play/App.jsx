@@ -7,7 +7,7 @@
  * Progress is saved after every step, so a refresh or a closed tab resumes
  * exactly where the student was. The result code is all the instructor needs.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { content, map, isDraft, regionNames, newRecord, stageOf, totalsOf, codeOf, character, storage } from './game.js'
 import MapPanel from './MapPanel.jsx'
 import Scene from './Scene.jsx'
@@ -28,6 +28,7 @@ export default function App() {
   const [arrived, setArrived] = useState(() => (record ? record.ack : -1))
   // After the sack: null, or exploring the city ('' for no place chosen yet, else a scene id).
   const [explore, setExplore] = useState(null)
+  const sideRef = useRef(null)
 
   const update = useCallback((next) => {
     setRecord(next)
@@ -117,7 +118,7 @@ export default function App() {
   const ch = record && character(record.characterId)
 
   return (
-    <div className={`play${record ? '' : ' joining'}`}>
+    <div className={`play${record ? '' : ' joining'}${explore !== null ? ' exploring' : ''}`}>
       <header className="bar">
         <span className="display title">The Sack of Constantinople</span>
         {ch && (
@@ -141,8 +142,9 @@ export default function App() {
           places={explore !== null ? places : null}
           chosen={explore || null}
           onPlace={setExplore}
+          cover={explore !== null ? sideRef : null}
         />
-        <div className="side">
+        <div className="side" ref={sideRef}>
           {record && (
             <ol className="sr-only" aria-label="Your route">
               {seq.map((id, i) => (

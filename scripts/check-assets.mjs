@@ -82,6 +82,88 @@ walk(map.places)
 const missing = [...seen].filter((ch) => !inFont(ch))
 t.eq(missing.map((ch) => `U+${ch.codePointAt(0).toString(16)}`), [], 'characters the bundled font cannot draw')
 
+// The streets: a connected network inside the walls, and every way along it from the breach keeps to the land.
+{
+  const { streetGraph, streetPath, pathLength, pointAlong, nearestOnStreets } = await core('../play/draw/streets.js')
+  const { buildFabric, WIDTH } = await core('../play/draw/fabric.js')
+  const { figureSize } = await core('../play/draw/mapPainter.js')
+  const st = map.geo?.streets
+  t.ok(Boolean(st?.nodes && st?.ways), 'the map has streets')
+  if (st?.nodes && st?.ways) {
+    for (const w of st.ways) {
+      t.ok(w.through.length >= 2, `a street of one point (${w.through.join(', ')})`)
+      for (const id of w.through) t.ok(Boolean(st.nodes[id]), `a street runs through "${id}", which is not a point on the map`)
+      t.ok(['main', 'street'].includes(w.kind), `a street of unknown kind "${w.kind}"`)
+    }
+    const inCity = (x, z) => x > map.geo.landWall.x && inside(map.geo.peninsula, x, z)
+    if (map.placeholder) for (const [id, [x, z]] of Object.entries(st.nodes)) t.ok(inCity(x, z), `street point ${id} (${x}, ${z}) is outside the walls`)
+    const g = streetGraph(map.geo)
+    const seen = new Set([g.nodes.keys().next().value]), todo = [...seen]
+    while (todo.length) { const u = todo.pop(); for (const ei of g.adj.get(u)) { const e = g.edges[ei], v = e.a === u ? e.b : e.a; if (!seen.has(v)) { seen.add(v); todo.push(v) } } }
+    t.eq(seen.size, g.nodes.size, 'every street can be reached from every other')
+    for (const [id, s] of [['start', map.start], ...Object.entries(map.stops)]) {
+      t.ok(nearestOnStreets(g, s.x, s.z).d < 5, `${id} is more than five units from any street`)
+      if (id === 'start') continue
+      const way = streetPath(g, map.start, s)
+      t.ok(way[0].x === map.start.x && way[0].z === map.start.z && way.at(-1).x === s.x && way.at(-1).z === s.z, `the way to ${id} starts at the breach and ends there`)
+      const straight = Math.hypot(s.x - map.start.x, s.z - map.start.z), len = pathLength(way)
+      t.ok(len >= straight - 1e-9 && len <= straight * 1.6 + 6, `the way to ${id} is ${len.toFixed(1)} long for ${straight.toFixed(1)} as the crow flies`)
+      // On the placeholder plan, no step of the way is out over the water.
+      if (map.placeholder) {
+        const wet = []
+        for (let u = 0; u <= 1; u += 0.01) { const p = pointAlong(way, u); if (!inside(map.geo.peninsula, p.x, p.z)) wet.push(u.toFixed(2)) }
+        t.eq(wet, [], `the way from the breach to ${id} keeps to the land`)
+      }
+    }
+    // The router itself, on a small town worked out by hand: a square with one long way round and one short cut.
+    const town = { streets: { nodes: { a: [0, 0], b: [10, 0], c: [10, 10], d: [0, 10], e: [5, 5] }, ways: [{ kind: 'street', through: ['a', 'b', 'c', 'd', 'a'] }, { kind: 'street', through: ['a', 'e', 'c'] }] } }
+    const tg = streetGraph(town)
+    const viaCut = streetPath(tg, { x: 0, z: -1 }, { x: 10, z: 11 })
+    t.eq(viaCut.map((p) => [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100]), [[0, -1], [0, 0], [5, 5], [10, 10], [10, 11]], 'router: the short cut across the square, not the long way round')
+    t.ok(Math.abs(pathLength(viaCut) - (2 + Math.SQRT2 * 10)) < 1e-9, 'router: the short cut is 2 + 10√2 long')
+    const along = streetPath(tg, { x: 2, z: -0.5 }, { x: 8, z: -0.5 })
+    t.eq(along.map((p) => [p.x, p.z]), [[2, -0.5], [2, 0], [8, 0], [8, -0.5]], 'router: two points on one street walk straight along it')
+    t.eq(streetPath(tg, { x: 1, z: 1 }, { x: 2, z: 2 }).length, 2, 'router: two points a step apart are walked between directly')
+    const mid = pointAlong([{ x: 0, z: 0 }, { x: 3, z: 0 }, { x: 3, z: 4 }], 0.5)
+    t.eq([mid.x, mid.z], [3, 0.5], 'router: halfway along a 3-then-4 path is half a unit up the second leg')
+
+    // The fabric: houses line the streets, none in the water or in a street.
+    const fab = buildFabric(map.geo)
+    t.ok(fab.houses.length > 1500, `the city has ${fab.houses.length} houses`)
+    if (map.placeholder) {
+      const wet = fab.houses.filter((h) => !inside(map.geo.peninsula, h.x, h.z) || h.x <= map.geo.landWall.x)
+      t.eq(wet.length, 0, 'no house stands outside the walls')
+    }
+    const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2)); return Math.hypot(x - a.x - dx * k, z - a.z - dz * k) }
+    const inStreet = fab.houses.filter((h) => fab.strokes.some((s) => s.kind !== 'lane' && segD(h.x, h.z, s.a, s.b) < WIDTH[s.kind] / 2))
+    t.eq(inStreet.length, 0, 'no house stands in a street')
+    // People are drawn shorter than the houses beside them, at every scale a page uses.
+    for (const scale of [2, 4.5, 8, 11, 14, 20, 30, 45]) {
+      const f = figureSize(scale)
+      t.ok(f.person < f.house, `at ${scale}px a unit, a person (${f.person.toFixed(1)}px) is shorter than a house (${f.house.toFixed(1)}px)`)
+    }
+  }
+
+  // The burnt quarters of 1203–04: about a third of the city, and only the Burned Streets stands in them.
+  const burnt = map.geo?.burnt ?? []
+  t.ok(burnt.length >= 1, 'the map shows the burnt quarters')
+  for (const f of burnt) {
+    t.ok(f.pts?.length >= 3 && typeof f.name === 'string', `a burnt quarter without a shape or a name (${f.name})`)
+    t.ok(/\(M\)|approximate/i.test(f.note ?? ''), `${f.name}: the note does not say its extent is approximate`)
+  }
+  if (map.placeholder && burnt.length) {
+    let n = 0, b = 0
+    for (let x = map.geo.landWall.x; x < 40; x += 0.25) for (let z = -25; z < 30; z += 0.25) {
+      if (!inside(map.geo.peninsula, x, z)) continue
+      n++
+      if (burnt.some((f) => inside(f.pts, x, z))) b++
+    }
+    t.ok(b / n > 0.28 && b / n < 0.38, `a third of the city burnt before the sack (${Math.round((b / n) * 100)}%)`)
+  }
+  const inAsh = Object.entries(map.stops).filter(([, s]) => burnt.some((f) => inside(f.pts, s.x, s.z))).map(([id]) => id)
+  t.eq(inAsh, ['H-6'], 'the Burned Streets stand in burnt ground, and no other scene does (their texts have standing buildings)')
+}
+
 // The student page's data is the full data less what only the instructor sees: no nefas, no notes.
 const student = readJSON('src/data/sack-student.json')
 const leaks = []

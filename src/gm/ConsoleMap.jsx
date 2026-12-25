@@ -6,19 +6,19 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { loadBaseImage } from '../play/draw/baseImage.js'
-import { createPainter, toWorld, regionAt } from '../play/draw/mapPainter.js'
+import { createPainter, fitAround, toWorld, regionAt } from '../play/draw/mapPainter.js'
 import { map, regionNames } from './store.js'
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const CITY = { cx: 1.5, cz: 1.5, span: 70 }
 
-export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, onPlace, canPick, label, view = CITY }) {
+export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, onPlace, canPick, label, view = CITY, padRight = 0 }) {
   const canvasRef = useRef(null)
   const [hover, setHover] = useState(null)
   const props = useRef({})
   const size = useRef({ W: 0, H: 0 })
   useLayoutEffect(() => {
-    props.current = { overlay, underlay, tint, hover: canPick ? hover : null, view, dirty: true }
+    props.current = { ...props.current, overlay, underlay, tint, hover: canPick ? hover : null, view, padRight, dirty: true }
   })
 
   useEffect(() => {
@@ -29,12 +29,25 @@ export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, on
     const clock = { raf: 0, last: 0, dpr: 1 }
     const draw = (now) => {
       const p = props.current
+      const dt = Math.min(0.05, (now - (clock.last || now)) / 1000)
       clock.last = now
       p.dirty = false
       const { W, H } = size.current
+      // Glide to the view that keeps the city clear of the card (at once if the viewer prefers less motion).
+      const target = fitAround(p.view, W, H, { right: p.padRight })
+      const live = p.live ?? { ...target }
+      let moving = false
+      for (const k of ['cx', 'cz', 'span']) {
+        const d = target[k] - live[k]
+        if (Math.abs(d) > 0.005) moving = true
+        live[k] += reducedMotion() || !p.live ? d : d * Math.min(1, dt * 4)
+      }
+      p.live = live
+      if (moving) p.dirty = true
+      canvas.dataset.view = JSON.stringify(live)
       ctx.setTransform(clock.dpr, 0, 0, clock.dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      paint(ctx, { W, H, view: p.view, region: null, hover: p.hover, tint: p.tint, overlay: p.overlay, underlay: p.underlay, t: reducedMotion() ? 0 : now / 1000 })
+      paint(ctx, { W, H, view: live, region: null, hover: p.hover, tint: p.tint, overlay: p.overlay, underlay: p.underlay, t: reducedMotion() ? 0 : now / 1000 })
     }
     const resize = () => {
       const r = canvas.getBoundingClientRect()
@@ -61,16 +74,18 @@ export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, on
     }
   }, [])
 
+  const shown = () => props.current.live ?? view
   const regionFrom = (e) => {
     const r = canvasRef.current.getBoundingClientRect()
-    const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view })
+    const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view: shown() })
     return regionAt(map, x, z)
   }
   // The scene whose place is nearest a click, if one is close enough to mean it.
   const placeFrom = (e) => {
     const r = canvasRef.current.getBoundingClientRect()
-    const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view })
-    const scale = Math.min(r.width, r.height * 1.35) / view.span
+    const v = shown()
+    const { x, z } = toWorld(e.clientX - r.left, e.clientY - r.top, { W: r.width, H: r.height, view: v })
+    const scale = Math.min(r.width, r.height * 1.35) / v.span
     let best = null
     for (const [id, st] of Object.entries(map.stops)) {
       const d = Math.hypot(st.x - x, st.z - z) * scale

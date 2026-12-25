@@ -14,6 +14,9 @@ import { once, runMutants } from './lib/browser-mutants.mjs'
 const MUTANTS = [
   ["a doubled character's two players merged on the endgame sheet", 'src/gm/screens/EndgameScreen.jsx', once(', (r) => studentName(session, r.student))', ')')],
   ['the debrief reads out the source note', 'src/gm/screens/RevealScreen.jsx', once("{q.gloss ?? 'There is no note for this place yet.'}", '{q.source}')],
+  ['the city card shows the whole sack from its first page', 'src/gm/screens/RevealScreen.jsx', once('const layers = place ? ALL_LAYERS : PAGES[page].layers', 'const layers = ALL_LAYERS')],
+  ['the clicker skips the city card\'s pages', 'src/gm/screens/RevealScreen.jsx', once("else if (key === 'city' && page < PAGES.length - 1) { setPage(page + 1); setTucked(false) }", '')],
+  ['the city stays under the card', 'src/gm/screens/RevealScreen.jsx', once('<ConsoleMap padRight={cardRoom}', '<ConsoleMap padRight={0}')],
   ['a click on the map opens no place', 'src/gm/ConsoleMap.jsx', once('if (onPlace) { const id = placeFrom(e); if (id) onPlace(id); return }', 'if (onPlace) return')],
   ['endgame nefas over the codes in, not the class', 'src/gm/screens/EndgameScreen.jsx', once('endgameBlock(content, results, roster, session.students.length,', 'endgameBlock(content, results, roster, results.length,')],
   ['reveal bands over the codes in, not the class', 'src/gm/screens/RevealScreen.jsx', once('const classSize = session.students.length', 'const classSize = results.length')],

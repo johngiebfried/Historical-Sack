@@ -4,7 +4,8 @@
  * 1. Open the base image (it stays on this computer).
  * 2. Calibrate: click four or more landmarks where they are on the image, and
  *    the image is laid into the game's world units.
- * 3. Pin: drag every scene's stop, the regions and the names to their places.
+ * 3. Pin: drag every scene's stop, the regions and the names to their places;
+ *    and the streets the banner walks and the outlines of the burnt quarters.
  * 4. Download map.json, and put it with the image in src/data/.
  *
  * Positions stay in world units, so the student page's zooms and the
@@ -50,7 +51,21 @@ function itemsOf(map) {
   map.places.forEach((p, i) => out.push({ key: `place:${i}`, group: 'Place names', label: p.name, kind: 'name', get: (m) => m.places[i].at, set: (m, [x, z]) => { m.places[i].at = [round(x), round(z)] } }))
   map.waters.forEach((p, i) => out.push({ key: `water:${i}`, group: 'Place names', label: p.name, kind: 'name', get: (m) => m.waters[i].at, set: (m, [x, z]) => { m.waters[i].at = [round(x), round(z)] } }))
   map.lands.forEach((p, i) => out.push({ key: `land:${i}`, group: 'Place names', label: p.name, kind: 'name', get: (m) => m.lands[i].at, set: (m, [x, z]) => { m.lands[i].at = [round(x), round(z)] } }))
+  // The streets every walker follows, point by point, and the corners of the quarters burnt in 1203–04.
+  for (const id of Object.keys(map.geo?.streets?.nodes ?? {})) {
+    out.push({ key: `street:${id}`, group: 'Streets', label: streetLabel(id), kind: 'street', get: (m) => m.geo.streets.nodes[id], set: (m, [x, z]) => { m.geo.streets.nodes[id] = [round(x), round(z)] } })
+  }
+  ;(map.geo?.burnt ?? []).forEach((f, i) => f.pts.forEach((_, j) => {
+    out.push({ key: `burnt:${i}:${j}`, group: 'Burnt quarters', label: `${f.name}: corner ${j + 1}`, kind: 'burnt', get: (m) => m.geo.burnt[i].pts[j], set: (m, [x, z]) => { m.geo.burnt[i].pts[j] = [round(x), round(z)] } })
+  }))
   return out
+}
+
+/** A street point's name for the list: its own where it has one (the Milion, the Golden Gate), else where the street bends. */
+function streetLabel(id) {
+  if (/\d$/.test(id) || id.length <= 3) return `A bend in the street (${id})`
+  const words = id.replace(/([a-z])([A-Z])/g, '$1 $2')
+  return words[0].toUpperCase() + words.slice(1)
 }
 
 function warningsOf(map) {
@@ -195,7 +210,7 @@ export default function App() {
             </section>
           ) : (
             <section>
-              <p>Choose anything below, then drag it on the map or click where it belongs. The student page zooms to these spots, so put each stop on the building itself.</p>
+              <p>Choose anything below, then drag it on the map or click where it belongs. The student page zooms to these spots, so put each stop on the building itself. Every walker follows the streets: choose one of them to move its points onto your map&rsquo;s own streets, and the burnt quarters to trace the fires.</p>
               <div className="pin-list">
                 {groups.map((g) => (
                   <details key={g} open={g === (item?.group ?? regionNames.P)}>
@@ -238,6 +253,9 @@ export default function App() {
 
 /** The map, with pins or landmarks, to drag, click, pan and zoom. */
 function PinCanvas({ map, img, mode, items, selected, anchors, anchor, outline, onSelect, onMove, onAnchor }) {
+  // Street points and burnt corners are many and small: they show, and can be picked, only while one of their kind is chosen.
+  const showing = items.find((i) => i.key === selected)?.kind
+  const shown = (it) => (it.kind !== 'street' && it.kind !== 'burnt') || it.kind === showing
   const ref = useRef(null)
   const [view, setView] = useState(CITY)
   const [size, setSize] = useState({ W: 800, H: 600 })
@@ -275,13 +293,26 @@ function PinCanvas({ map, img, mode, items, selected, anchors, anchor, outline, 
         ctx.fillText(a.name, X(a.x) + 9, Y(a.z))
       })
     } else {
+      // The streets and the burnt quarters as lines, faint; their points only while one of them is chosen.
+      const st = map.geo?.streets
+      if (st) {
+        ctx.beginPath()
+        for (const w of st.ways) w.through.forEach((id, i) => { const [x, z] = st.nodes[id]; if (i) ctx.lineTo(X(x), Y(z)); else ctx.moveTo(X(x), Y(z)) })
+        ctx.strokeStyle = showing === 'street' ? 'rgba(138,106,20,0.95)' : 'rgba(138,106,20,0.4)'; ctx.lineWidth = showing === 'street' ? 2.5 : 1.2; ctx.stroke()
+      }
+      for (const f of map.geo?.burnt ?? []) {
+        ctx.beginPath(); f.pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath()
+        ctx.setLineDash([6, 4]); ctx.strokeStyle = showing === 'burnt' ? 'rgba(64,50,38,0.95)' : 'rgba(64,50,38,0.4)'; ctx.lineWidth = showing === 'burnt' ? 2.2 : 1.2; ctx.stroke(); ctx.setLineDash([])
+      }
       for (const it of items) {
+        if (!shown(it)) continue
         const [x, z] = it.get(map)
         const on = it.key === selected
         ctx.beginPath()
-        if (it.kind === 'name') ctx.rect(X(x) - 4, Y(z) - 4, 8, 8)
+        if (it.kind === 'name' || it.kind === 'street') ctx.rect(X(x) - 4, Y(z) - 4, 8, 8)
+        else if (it.kind === 'burnt') { ctx.moveTo(X(x), Y(z) - 5); ctx.lineTo(X(x) + 5, Y(z)); ctx.lineTo(X(x), Y(z) + 5); ctx.lineTo(X(x) - 5, Y(z)); ctx.closePath() }
         else ctx.arc(X(x), Y(z), it.kind === 'stop' ? 6 : 8, 0, Math.PI * 2)
-        ctx.fillStyle = on ? '#a32b25' : it.kind === 'stop' ? '#f7eed9' : it.kind === 'region' ? 'rgba(201,162,39,0.9)' : 'rgba(47,77,138,0.85)'
+        ctx.fillStyle = on ? '#a32b25' : it.kind === 'stop' ? '#f7eed9' : it.kind === 'region' ? 'rgba(201,162,39,0.9)' : it.kind === 'street' ? '#c9a227' : it.kind === 'burnt' ? '#8a7f70' : 'rgba(47,77,138,0.85)'
         ctx.fill(); ctx.lineWidth = on ? 3 : 1.5; ctx.strokeStyle = '#2b2118'; ctx.stroke()
         if (it.kind === 'stop') {
           ctx.font = `${on ? 'bold ' : ''}11px Georgia, serif`; ctx.fillStyle = '#2b2118'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
@@ -294,6 +325,7 @@ function PinCanvas({ map, img, mode, items, selected, anchors, anchor, outline, 
   const hit = (sx, sy) => {
     let best = null
     for (const it of items) {
+      if (!shown(it)) continue
       const [x, z] = it.get(map)
       const d = Math.hypot(X(x) - sx, Y(z) - sy)
       if (d < 11 && (!best || d < best.d || it.key === selected)) best = { it, d }

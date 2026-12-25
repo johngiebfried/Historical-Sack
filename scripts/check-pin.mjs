@@ -171,6 +171,22 @@ await page.locator('.pin-list summary', { hasText: 'Regions' }).click()
 await page.getByRole('button', { name: 'Hagia Sophia: its area', exact: true }).click()
 await page.getByLabel('Region width').fill('4.5')
 
+// A street point dragged onto the map's own street, and a corner of a burnt quarter clicked into place.
+await page.locator('.pin-list summary', { hasText: 'Streets' }).click()
+await page.getByRole('button', { name: 'Xerolophos', exact: true }).click()
+st = await state()
+const xero = baseMap.geo.streets.nodes.xerolophos
+const xFrom = toScreen(st, xero[0], xero[1]), xTo = { sx: xFrom.sx + 18, sy: xFrom.sy - 12 }
+await page.mouse.move(xFrom.sx, xFrom.sy); await page.mouse.down()
+await page.mouse.move(xFrom.sx + 6, xFrom.sy - 4, { steps: 2 }); await page.mouse.move(xTo.sx, xTo.sy, { steps: 4 }); await page.mouse.up()
+const xeroWant = toWorldAt(st, xTo.sx, xTo.sy)
+await page.locator('.pin-list summary', { hasText: 'Burnt quarters' }).click()
+await page.getByRole('button', { name: 'Burnt July 1203: corner 1', exact: true }).click()
+const corner = baseMap.geo.burnt[0].pts[0], cFrom = toScreen(st, corner[0], corner[1])
+const cSpot = { sx: cFrom.sx - 14, sy: cFrom.sy - 10 }
+await page.mouse.click(cSpot.sx, cSpot.sy)
+const cornerWant = toWorldAt(st, cSpot.sx, cSpot.sy)
+
 // Zoom and pan.
 const span0 = (await state()).view.span
 await page.getByRole('button', { name: 'Zoom in' }).click()
@@ -198,6 +214,9 @@ eq(Object.keys(out.stops).sort(), Object.keys(baseMap.stops).sort(), 'every stop
 near(out.stops['G-2'].x, g2want.x, 0.05, 'dragged stop G-2: x'); near(out.stops['G-2'].z, g2want.z, 0.05, 'dragged stop G-2: z')
 near(out.start.x, startWant.x, 0.05, 'the way in, placed by a click: x'); near(out.start.z, startWant.z, 0.05, 'the way in: z')
 eq(out.regions.S.shape[0], 4.5, 'Hagia Sophia region resized')
+near(out.geo.streets.nodes.xerolophos[0], xeroWant.x, 0.05, 'dragged street point: x'); near(out.geo.streets.nodes.xerolophos[1], xeroWant.z, 0.05, 'dragged street point: z')
+near(out.geo.burnt[0].pts[0][0], cornerWant.x, 0.05, 'burnt corner, placed by a click: x'); near(out.geo.burnt[0].pts[0][1], cornerWant.z, 0.05, 'burnt corner: z')
+eq(out.geo.streets.nodes.milion, baseMap.geo.streets.nodes.milion, 'a street point not touched is unchanged')
 eq(out.stops['P-1'], baseMap.stops['P-1'], 'a stop not touched is unchanged')
 ok(out.places.every((p) => !('glyph' in p) && !('glyphAt' in p)), 'the placeholder buildings are left out')
 eq(errors, [], 'pin tool errors')

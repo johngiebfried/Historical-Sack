@@ -358,42 +358,78 @@ if (!process.env.QUICK) eq([...visited].sort(), data.questions.map((q) => q.id).
   await page.getByRole('heading', { name: 'Your sack is recorded' }).waitFor()
   await page.getByRole('button', { name: 'What happened across the city', exact: true }).click()
   await page.getByRole('heading', { name: 'The city, place by place' }).waitFor()
-  eq(await page.locator('.places li button').count(), content.data.questions.length, 'after the sack: every scene is listed')
-  eq(await page.locator('.places details[open] summary').allInnerTexts(), [content.regions[slot.region].name], "after the sack: the list opens on the student's own region")
+  // No long list to scroll: a card over the map, with every place in one chooser.
+  eq(await page.locator('.places').count(), 0, 'after the sack: no scrolling list of places')
+  eq(await page.getByLabel('Choose a place').locator('option:not([value=""])').count(), content.data.questions.length, 'after the sack: every scene can be chosen')
+  {
+    const card = await page.locator('.explore').boundingBox(), mapBox = await page.locator('.mapwrap canvas').boundingBox()
+    ok(card.y + card.height <= mapBox.y + mapBox.height + 1 && card.y > mapBox.y, 'after the sack: the card sits over the map, not below it')
+  }
   const where = () => page.locator('.where').innerText()
+  // Where a place is drawn on screen, from the view the canvas reports; it waits for the map to settle.
+  const drawnAt = async (id) => {
+    let last = null
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(120)
+      const view = await page.locator('.mapwrap canvas').getAttribute('data-view')
+      if (view === last) break
+      last = view
+    }
+    const view = JSON.parse(last), box = await page.locator('.mapwrap canvas').boundingBox()
+    const k = Math.min(box.width, box.height * 1.35) / view.span
+    return { x: box.x + box.width / 2 + (map.stops[id].x - view.cx) * k, y: box.y + box.height / 2 + (map.stops[id].z - view.cz) * k, box, span: view.span }
+  }
+  const hidden = []
+  const order = Object.keys(content.regions).flatMap((r) => content.data.questions.filter((q) => q.region === r).map((q) => q.id))
   let wrong = []
   for (const q of content.data.questions) {
-    const details = page.locator('.places details').filter({ has: page.locator('summary', { hasText: content.regions[q.region].name }) })
-    if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click()
-    await details.getByRole('button', { name: q.title, exact: true }).click()
+    await page.getByLabel('Choose a place').selectOption(q.id)
     await page.getByRole('heading', { name: q.title, exact: true }).waitFor()
     const glossText = (await page.locator('.explore .gloss p').innerText()).trim()
     const text = await page.locator('.explore').innerText()
-    if (glossText !== (q.gloss ?? 'There is no note for this place yet.').trim() || (await where()).trim() !== map.stops[q.id].label || NOT_FOR_STUDENTS.test(text) || text.includes('on your route') !== seq.includes(q.id)) wrong.push(q.id)
+    {
+      const s = await drawnAt(q.id), card = await page.locator('.explore').boundingBox()
+      if (!(s.y > s.box.y + 6 && s.y < card.y - 6 && s.x > 6 && s.x < s.box.width - 6 && s.span < 60)) hidden.push(`${q.id} at (${Math.round(s.x)}, ${Math.round(s.y)}), card top ${Math.round(card.y)}, span ${Math.round(s.span)}`)
+    }
+    if (glossText !== (q.gloss ?? 'There is no note for this place yet.').trim() || (await where()).trim() !== map.stops[q.id].label || NOT_FOR_STUDENTS.test(text) || text.includes('on your route') !== seq.includes(q.id) || !text.includes(`${order.indexOf(q.id) + 1} of ${order.length}`)) wrong.push(q.id)
   }
-  eq(wrong, [], 'after the sack: each place shows its own gloss and label, marks the route, and nothing for the instructor')
+  eq(wrong, [], 'after the sack: each place shows its own gloss, label and place in the round, marks the route, and nothing for the instructor')
+  eq(hidden, [], 'after the sack, on a phone: every open place is drawn on the open map above the card, zoomed in')
   await noSideways(page, 'after the sack')
+  // The arrows step from place to place, round the city and back.
+  const last = order[order.length - 1]
+  await page.getByLabel('Choose a place').selectOption(last)
+  await page.getByRole('button', { name: 'Next place' }).click()
+  eq((await page.locator('.explore h2').textContent()).trim(), content.question(order[0]).title, 'after the sack: the next place after the last is the first')
+  await page.getByRole('button', { name: 'Previous place' }).click()
+  eq((await page.locator('.explore h2').textContent()).trim(), content.question(last).title, 'after the sack: and back')
 
-  // Tapping the map: from the whole city, then from a place, to one nearby.
+  // Tapping the map: from the whole city, then from a place, to one nearby. The view is read off the canvas: it keeps the city clear of the card.
   await page.getByRole('button', { name: 'Back to your result', exact: true }).click()
   await page.getByRole('heading', { name: 'Your sack is recorded' }).waitFor()
   await page.getByRole('button', { name: 'What happened across the city', exact: true }).click()
   await page.getByRole('heading', { name: 'The city, place by place' }).waitFor()
-  const at = async (view, id) => {
+  const at = async (id) => {
+    await page.waitForTimeout(250)
+    const view = JSON.parse(await page.locator('.mapwrap canvas').getAttribute('data-view'))
     const box = await page.locator('.mapwrap canvas').boundingBox()
     const k = Math.min(box.width, box.height * 1.35) / view.span
     return { x: box.x + box.width / 2 + (map.stops[id].x - view.cx) * k, y: box.y + box.height / 2 + (map.stops[id].z - view.cz) * k }
   }
   const first = 'B-6', next = 'B-5'
-  let p = await at({ cx: 2, cz: 2, span: 84 }, first)
+  let p = await at(first)
   await page.mouse.click(p.x, p.y)
   await page.getByRole('heading', { name: content.question(first).title, exact: true }).waitFor({ timeout: 3000 }).catch(() => {})
   eq((await page.locator('.explore h2').textContent()).trim(), content.question(first).title, 'after the sack: tapping a place on the whole city opens it')
-  await page.waitForTimeout(200)
-  p = await at({ cx: map.stops[first].x, cz: map.stops[first].z, span: 30 }, next)
+  p = await at(next)
   await page.mouse.click(p.x, p.y)
   await page.getByRole('heading', { name: content.question(next).title, exact: true }).waitFor({ timeout: 3000 }).catch(() => {})
   eq((await page.locator('.explore h2').textContent()).trim(), content.question(next).title, 'after the sack: tapping a nearby place, zoomed in, opens that one')
+  {
+    const card = await page.locator('.explore').boundingBox()
+    const s = await at(next)
+    ok(s.y < card.y, `after the sack: the open place is drawn above the card, not under it (${Math.round(s.y)} vs ${Math.round(card.y)})`)
+  }
   await shot(page, 'after-the-sack')
   await page.getByRole('button', { name: 'Back to your result', exact: true }).click()
   ok(await page.locator('.code').isVisible(), 'after the sack: back to the result and its code')

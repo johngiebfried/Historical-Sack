@@ -1,7 +1,7 @@
 /** The leaves around the scenes: joining, travelling, the confession and the result. */
 import { useEffect, useRef, useState } from 'react'
 import { decodeJoin } from '../core/index.js'
-import { content, roster, character, regionNames, map } from './game.js'
+import { content, roster, character, regionNames } from './game.js'
 import { Card } from './Scene.jsx'
 
 function useFocusHeading() {
@@ -191,44 +191,54 @@ export function Result({ record, totals, code, seq, onRestart, onExplore }) {
  * After the sack: every place in the city, with what the sources say happened
  * there. Tap a place on the map, or choose it here.
  */
+/** Every place in the city, region by region: the order the arrows step through after the sack. */
+const PLACE_ORDER = Object.keys(content.regions).flatMap((r) => content.data.questions.filter((x) => x.region === r).map((x) => x.id))
+
+/**
+ * After the sack: a card over the map. Tap a place, choose one, or step from
+ * place to place; each shows what the sources say happened there.
+ */
 export function Explore({ chosen, own, onChoose, onBack }) {
   const heading = useFocusHeading()
   const q = chosen ? content.question(chosen) : null
+  const n = q ? PLACE_ORDER.indexOf(q.id) : -1
+  const step = (d) => onChoose(PLACE_ORDER[(n + d + PLACE_ORDER.length) % PLACE_ORDER.length])
   return (
-    <article className="leaf vellum ink-frame explore">
-      <div className="leaf-head">
-        <span className="rubric">After the sack{q ? ` · ${regionNames[q.region]}` : ''}</span>
+    <article className="leaf vellum ink-frame explore" aria-live="polite">
+      <div className="leaf-head explore-head">
+        <span className="rubric">{q ? `${regionNames[q.region]}${own.includes(q.id) ? ' · on your route' : ''}` : 'After the sack'}</span>
+        <button type="button" className="linklike dark back" onClick={onBack}>Back to your result</button>
         <h2 className="display leaf-title" ref={heading} tabIndex={-1}>{q ? q.title : 'The city, place by place'}</h2>
       </div>
       {q ? (
         <>
-          <p className="meta" style={{ margin: 0 }}>{map.stops[q.id].label}{own.includes(q.id) ? ' · on your route' : ''}</p>
           <div className="gloss">
             <h3>What the sources say</h3>
             <p>{q.gloss ?? 'There is no note for this place yet.'}</p>
           </div>
         </>
       ) : (
-        <p style={{ margin: 0 }}>Tap any place on the map, or choose one below, to read what the sources say happened there.</p>
+        <p style={{ margin: 0 }}>Tap any place on the map to read what the sources say happened there, or step through the city place by place.</p>
       )}
-      <nav aria-label="Places in the city" className="places">
-        {Object.keys(content.regions).map((r) => (
-          <details key={r} open={q ? q.region === r : r === content.question(own[0])?.region}>
-            <summary>{regionNames[r]}</summary>
-            <ul>
-              {content.data.questions.filter((x) => x.region === r).map((x) => (
-                <li key={x.id}>
-                  <button type="button" className="linklike dark" aria-current={x.id === chosen ? 'true' : undefined} onClick={() => onChoose(x.id)}>
-                    {x.title}
-                  </button>
-                  {own.includes(x.id) && <span className="meta"> · yours</span>}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </nav>
-      <div><button type="button" className="quill-button" onClick={onBack}>Back to your result</button></div>
+      <div className={q ? 'explore-foot stepping' : 'explore-foot'}>
+        {q ? (
+          <>
+            <button type="button" className="quill-button step" onClick={() => step(-1)} aria-label="Previous place">&lsaquo;</button>
+            <span className="meta"><span className="tally">{n + 1}</span> of <span className="tally">{PLACE_ORDER.length}</span></span>
+            <button type="button" className="quill-button step" onClick={() => step(1)} aria-label="Next place">&rsaquo;</button>
+          </>
+        ) : (
+          <button type="button" className="quill-button rubricated" onClick={() => onChoose(own[0] ?? PLACE_ORDER[0])}>Start with your own places</button>
+        )}
+        <select value={chosen ?? ''} onChange={(e) => onChoose(e.target.value)} aria-label="Choose a place">
+          <option value="">Choose a place</option>
+          {Object.keys(content.regions).map((r) => (
+            <optgroup key={r} label={regionNames[r]}>
+              {content.data.questions.filter((x) => x.region === r).map((x) => <option key={x.id} value={x.id}>{x.title}{own.includes(x.id) ? ' (yours)' : ''}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </div>
     </article>
   )
 }

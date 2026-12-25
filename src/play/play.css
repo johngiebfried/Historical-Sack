@@ -70,6 +70,19 @@
         background: var(--vellum-lit); border: 2px dashed var(--ink); padding: 0.4rem 0.8rem; display: inline-block; user-select: all; }
 .path { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; font-size: 0.98rem; }
 
+/* After the sack: the whole map, and a card over it that steps from place to place. */
+.play.exploring .stage { grid-template-columns: 1fr; position: relative; }
+.play.exploring .side { position: absolute; right: 16px; bottom: 16px; width: min(440px, calc(100% - 32px)); padding: 0; overflow: visible; z-index: 3; }
+.play.exploring .where { top: 12px; bottom: auto; }
+.explore { box-shadow: 0 10px 26px rgba(20, 14, 9, 0.5); animation: card-in 0.25s ease-out; }
+@keyframes card-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.explore-head { grid-template-columns: 1fr auto; align-items: baseline; }
+.explore-head .leaf-title { grid-column: 1 / -1; }
+.explore-head .back { font-size: 0.9rem; white-space: nowrap; }
+.explore-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
+.explore-foot .step { padding: 0.25em 0.85em; font-size: 1.2rem; }
+.explore-foot select { font-size: 0.95rem; flex: 1 1 12rem; }
+
 @media (max-width: 860px) {
   .play { grid-template-rows: auto auto 1fr; height: auto; min-height: 100%; overflow: visible; }
   .stage { grid-template-columns: 1fr; }
@@ -78,6 +91,19 @@
   .play.joining .mapwrap { height: 24vh; position: relative; }
   .side { overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); }
   .where { font-size: 0.8rem; }
+  .play.exploring { height: 100vh; height: 100dvh; overflow: hidden; }
+  .play.exploring .mapwrap { height: auto; position: relative; }
+  .play.exploring .side { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; }
+  .play.exploring .leaf { gap: 0.5rem; padding: 0.75rem 0.85rem; }
+  /* On a phone the card leaves the top of the map open: a long note scrolls inside the card rather than burying the place it describes. */
+  .play.exploring .side { max-height: 58%; display: flex; }
+  .play.exploring .explore { display: flex; flex-direction: column; min-height: 0; width: 100%; }
+  .play.exploring .explore .gloss { overflow-y: auto; min-height: 3.5rem; flex: 0 1 auto; }
+  .play.exploring .explore .gloss h3 { display: none; }
+  .play.exploring .explore .leaf-title { font-size: 1.35rem; }
+  .play.exploring .explore-foot.stepping { flex-wrap: nowrap; }
+  .play.exploring .explore-foot.stepping select { flex: 1 1 0; min-width: 0; width: 0; }
+  .play.exploring .explore-foot .step { padding: 0.2em 0.7em; }
   body { font-size: 16.5px; }
 }
 .linklike { background: none; border: none; padding: 0; color: var(--vellum-deep); text-decoration: underline; cursor: pointer; font: inherit; }
@@ -87,10 +113,4 @@
 .explore-invite { display: grid; gap: 0.5rem; justify-items: start; border-top: 1px solid rgba(43, 33, 24, 0.25); padding-top: 0.8rem; }
 .explore-invite p { margin: 0; }
 .mapwrap.exploring canvas { cursor: pointer; }
-.places { display: grid; gap: 0.2rem; }
-.places summary { cursor: pointer; font-family: var(--hand); font-size: 1.05rem; padding: 0.25rem 0; }
-.places ul { margin: 0.1rem 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 0.15rem; }
-.places button { text-align: left; font-family: var(--plain); font-size: 0.98rem; padding: 0.2rem 0; min-height: 1.9rem; }
-.places button[aria-current='true'] { color: var(--rubric); font-weight: 700; text-decoration: none; }
-.places .linklike { color: var(--lapis); }
-.places .linklike:hover { color: var(--rubric); }
+.explore .linklike { color: var(--lapis); }

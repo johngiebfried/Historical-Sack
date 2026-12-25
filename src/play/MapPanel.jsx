@@ -7,8 +7,12 @@
  */
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { loadBaseImage } from './draw/baseImage.js'
-import { createPainter, toWorld } from './draw/mapPainter.js'
+import { clearOf, createPainter, fitAround, toWorld } from './draw/mapPainter.js'
+import { pathCache, pathLength, pointAlong, streetGraph } from './draw/streets.js'
 import { map, regionNames } from './game.js'
+
+// The way between two points along the streets, the same the painter draws the route by.
+const wayBetween = pathCache(streetGraph(map.geo))
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -35,13 +39,14 @@ function frameFor(focus, route, at, places, chosen) {
 /**
  * `places`, after the sack: every scene's stop, to tap for what the sources
  * say; `chosen` is the one open, and `onPlace` is called with a tapped one.
+ * `cover`, a ref to a card laid over the map, which the view keeps the city clear of.
  */
-export default function MapPanel({ region, route, at, from, done, focus, onArrive, label, places = null, chosen = null, onPlace = null }) {
+export default function MapPanel({ region, route, at, from, done, focus, onArrive, label, places = null, chosen = null, onPlace = null, cover = null }) {
   const canvasRef = useRef(null)
   const live = useRef({ walker: null, route: null, travel: null, view: { cx: 2, cz: 2, span: 84 }, target: { cx: 2, cz: 2, span: 84 }, dirty: true })
   const props = useRef({})
   useLayoutEffect(() => {
-    props.current = { region, route, done, onArrive, places, chosen, onPlace }
+    props.current = { region, route, done, onArrive, places, chosen, onPlace, cover }
     live.current.dirty = true
   })
 
@@ -73,8 +78,9 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
       queueMicrotask(() => props.current.onArrive?.(at))
       return
     }
-    const dist = Math.hypot(to.x - s.walker.x, to.z - s.walker.z)
-    s.travel = { from: { ...s.walker }, to, t: 0, dur: Math.min(3.2, 0.9 + dist / 14), at }
+    // Along the streets, at a walking pace: longer ways take longer, up to a limit.
+    const path = wayBetween(s.walker, to)
+    s.travel = { path, to, t: 0, dur: Math.min(3.6, 0.9 + pathLength(path) / 16), at }
   }, [route, at, from])
 
   useEffect(() => {
@@ -104,8 +110,15 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
       const dt = Math.min(0.05, (now - clock.last) / 1000)
       clock.last = now
       let moving = false
+      // A card over the map: the city keeps to the side of it with more room, beside it or above it.
+      let target = s.target
+      const card = props.current.cover?.current
+      if (card) {
+        const c = canvas.getBoundingClientRect(), b = card.getBoundingClientRect()
+        target = fitAround(s.target, size.W, size.H, clearOf(c, b))
+      }
       for (const k of ['cx', 'cz', 'span']) {
-        const d = s.target[k] - s.view[k]
+        const d = target[k] - s.view[k]
         if (Math.abs(d) > 0.01) moving = true
         s.view[k] += reducedMotion() ? d : d * Math.min(1, dt * 2.6)
       }
@@ -113,7 +126,7 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
         const tr = s.travel
         tr.t += dt / tr.dur
         const e = tr.t >= 1 ? 1 : 0.5 - Math.cos(Math.PI * tr.t) / 2
-        s.walker = { x: tr.from.x + (tr.to.x - tr.from.x) * e, z: tr.from.z + (tr.to.z - tr.from.z) * e }
+        s.walker = pointAlong(tr.path, e)
         if (tr.t >= 1) {
           s.travel = null
           props.current.onArrive?.(tr.at)
@@ -127,6 +140,7 @@ export default function MapPanel({ region, route, at, from, done, focus, onArriv
         const { W, H, dpr } = size
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx.clearRect(0, 0, W, H)
+        canvas.dataset.view = JSON.stringify(s.view)
         paint(ctx, { W, H, view: s.view, region: p.region, route: p.route, done: p.done, walker: s.walker, t: reducedMotion() ? 0 : now / 1000, overlay: p.places ? drawPlaces(p.places, p.chosen) : null })
       }
       clock.raf = requestAnimationFrame(tick)

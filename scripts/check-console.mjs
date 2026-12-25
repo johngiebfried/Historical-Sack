@@ -448,15 +448,46 @@ await page.getByRole('button', { name: /Next: The city after/ }).click()
 await page.locator('.reveal-city canvas').waitFor()
 const painted = await page.locator('.reveal-city canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i]) n++; return n / (d.length / 40) })
 ok(painted > 0.9, `the city is drawn (${Math.round(painted * 100)}% painted)`)
-eq(await page.locator('.region-summary li').count(), 5, 'a line for every region')
 await noNames('city')
+// The city after is a card that steps over the map, each page adding a layer: first the city as it stood.
+{
+  const layersNow = () => page.locator('.reveal-city').getAttribute('data-layers')
+  const picture = () => page.locator('.reveal-city canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0; return h })
+  eq(await layersNow(), '', 'city: the first page shows the city before the sack, nothing of the class')
+  ok((await page.locator('.city-card').innerText()).includes('A third of the city was already ash'), 'city: the first page says a third of the city was already ash')
+  const before = await picture()
+  const want = ['routes', 'routes marks', 'routes marks smoke', 'routes marks smoke refugees', 'routes marks smoke refugees']
+  for (const [i, w] of want.entries()) {
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(120)
+    eq(await layersNow(), w, `city: the clicker turns to page ${i + 2}, adding its layer`)
+    if (i === 0) {
+      await page.waitForTimeout(200)
+      ok((await picture()) !== before, 'city: the routes appear on the map')
+    }
+    if (w.endsWith('smoke')) eq(await page.locator('.region-summary li').count(), 5, 'city: a line for every region where the smoke page says how it fared')
+  }
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(120)
+  ok(await page.locator('.reveal-city').isVisible(), 'city: the clicker stops at the last page')
+  ok(await page.getByLabel('Read a place').isVisible(), 'city: the last page offers every place to read')
+  await page.getByRole('button', { name: 'Hide the card' }).click()
+  eq(await page.locator('.city-card').count(), 0, 'city: the card tucks away, leaving the whole map')
+  await page.getByRole('button', { name: 'Show the card' }).click()
+  eq(await page.locator('.city-card').count(), 1, 'city: and comes back')
+  await noNames('city card')
+}
 // The debrief: a place clicked on the map, then one chosen from the list, each shows its student gloss and nothing for the instructor.
 {
+  const order = REGIONS.flatMap((r) => data.questions.filter((q) => q.region === r).map((q) => q.id))
   const cv = page.locator('.reveal-city canvas')
   const box = await cv.boundingBox()
-  const k = Math.min(box.width, box.height * 1.35) / 70
+  // Where the map is drawn now: shifted left of the card so the city stays clear of it.
+  const v = JSON.parse(await cv.getAttribute('data-view'))
+  ok(v.cx > 1.5, `debrief: the city moves left, clear of the card (view centre ${v.cx.toFixed(1)})`)
+  const k = Math.min(box.width, box.height * 1.35) / v.span
   const tapId = 'G-5'
-  await page.mouse.click(box.x + box.width / 2 + (map.stops[tapId].x - 1.5) * k, box.y + box.height / 2 + (map.stops[tapId].z - 1.5) * k)
+  await page.mouse.click(box.x + box.width / 2 + (map.stops[tapId].x - v.cx) * k, box.y + box.height / 2 + (map.stops[tapId].z - v.cz) * k)
   const read = async (id, how) => {
     const q = data.questions.find((x) => x.id === id)
     const panel = page.getByTestId('place-gloss')
@@ -464,9 +495,15 @@ await noNames('city')
     const text = (await panel.count()) ? await panel.innerText() : ''
     ok(text.includes(q.gloss ?? 'There is no note for this place yet.'), `debrief (${how}): ${id} shows its gloss`)
     ok(text.includes(map.stops[id].label), `debrief (${how}): ${id} names its place`)
+    ok(text.includes(`${order.indexOf(id) + 1} of ${order.length}`), `debrief (${how}): ${id} says where it is in the round of places`)
     ok(!/nefas|source note|Status:|\bM:/i.test(text) && !text.includes(q.source.slice(0, 40)), `debrief (${how}): nothing for the instructor`)
   }
   await read(tapId, 'map')
+  eq(await page.locator('.reveal-city').getAttribute('data-layers'), 'routes marks smoke refugees', 'debrief: a place is read over the whole sack')
+  await page.getByRole('button', { name: 'Next place' }).click()
+  await read(order[order.indexOf(tapId) + 1], 'next')
+  await page.keyboard.press('ArrowLeft')
+  await read(tapId, 'clicker back')
   await page.getByLabel('Read a place').selectOption('S-3')
   await read('S-3', 'list')
   await page.getByLabel('Read a place').focus()
@@ -477,6 +514,7 @@ await noNames('city')
   await shot(page, 'console-reveal-city')
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   eq(await page.getByTestId('place-gloss').count(), 0, 'debrief: the place closes')
+  ok((await page.locator('.city-card').textContent()).includes('What the sources say'), 'debrief: closing a place goes back to the card where it was')
 }
 
 // Step 6: the endgame, against arithmetic done here.
@@ -528,6 +566,8 @@ await shot(page, 'console-endgame')
 const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save to file' }).click()])
 const savedPath = path.join(SCRATCH, saved.suggestedFilename())
 await saved.saveAs(savedPath)
+// SAVE_SESSION=path keeps a copy of the finished class, for looking at the reveal by hand.
+if (process.env.SAVE_SESSION) fs.copyFileSync(savedPath, process.env.SAVE_SESSION)
 ok(/^sack-hist-210-check-\d{4}-\d{2}-\d{2}\.json$/.test(saved.suggestedFilename()), `saved file name ${saved.suggestedFilename()}`)
 await page.getByRole('button', { name: 'New class' }).click()
 eq(await page.locator('.gm-steps .badge').count(), 0, 'new class is empty')

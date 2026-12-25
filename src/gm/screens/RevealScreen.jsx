@@ -30,6 +30,22 @@ const SAY = {
 }
 
 const STEPS = ['qualities', 'deeds', 'silver', 'city']
+
+/*
+ * The city after, told as a card that steps over the map: each page adds one
+ * layer, so the class sees the city as it stood, then what they did to it.
+ */
+const PAGES = [
+  { key: 'before', title: 'Before the sack', layers: [] },
+  { key: 'routes', title: 'Every way from the breach', layers: ['routes'] },
+  { key: 'marks', title: 'What was done, place by place', layers: ['routes', 'marks'] },
+  { key: 'smoke', title: 'Where the city burned again', layers: ['routes', 'marks', 'smoke'] },
+  { key: 'refugees', title: 'The road to the Golden Gate', layers: ['routes', 'marks', 'smoke', 'refugees'] },
+  { key: 'places', title: 'What the sources say', layers: ['routes', 'marks', 'smoke', 'refugees'] },
+]
+const ALL_LAYERS = PAGES[PAGES.length - 1].layers
+/** Every place in the city, region by region, for stepping through in the debrief. */
+const PLACE_ORDER = REGIONS.flatMap((r) => content.data.questions.filter((q) => q.region === r).map((q) => q.id))
 const STEP_LABEL = { qualities: 'The four qualities', deeds: 'Deeds worth telling', silver: 'The silver', city: 'The city after' }
 
 /** Notable deeds, told once each with how many did them and from which factions. */
@@ -56,8 +72,18 @@ export default function RevealScreen({ session }) {
   const [deed, setDeed] = useState(0)
   const [numbers, setNumbers] = useState(false)
   const [turned, setTurned] = useState(0)
-  // The city step, for the debrief: the place whose gloss is open ('' for none).
+  // The city step: which page of the card, the place whose gloss is open ('' for none), and whether the card is tucked away.
+  const [page, setPage] = useState(0)
   const [place, setPlace] = useState('')
+  const [tucked, setTucked] = useState(false)
+  // The card's width, so the map can keep the city clear of it (the card is clamp(320px, 30vw, 470px) wide, 16px in from the edge).
+  const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
+  useEffect(() => {
+    const onResize = () => setVw(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const cardRoom = vw > 900 && !tucked ? Math.min(470, Math.max(320, vw * 0.3)) + 32 : 0
   const { results } = useMemo(() => resultsOf(session, content, roster), [session])
   const progress = progressOf(session)
   const classSize = session.students.length
@@ -65,21 +91,28 @@ export default function RevealScreen({ session }) {
   const v = useMemo(() => venice(results, classSize), [results, classSize])
   const deeds = useMemo(() => groupDeeds(notableDeeds(content, results, roster)), [results])
   const agg = useMemo(() => aggregate(results), [results])
-  const overlay = useMemo(() => revealOverlay(agg), [agg])
-  const tint = useMemo(() => (k) => 0.06 + agg.smoke[k] * 0.22, [agg])
+  const layers = place ? ALL_LAYERS : PAGES[page].layers
+  const overlay = useMemo(() => revealOverlay({ ...agg, show: Object.fromEntries(['routes', 'marks', 'smoke', 'refugees'].map((l) => [l, layers.includes(l)])) }), [agg, layers])
+  const smoky = layers.includes('smoke')
+  const tint = useMemo(() => (smoky ? (k) => 0.06 + agg.smoke[k] * 0.22 : 0.06), [agg, smoky])
 
   const key = STEPS[step]
   const missing = progress.missing.length + progress.unclaimed.length
 
   // One press moves the narration on: the next card, the next deed, then the next step. A presentation clicker sends the same keys.
+  const stepPlace = (d) => setPlace(PLACE_ORDER[(PLACE_ORDER.indexOf(place) + d + PLACE_ORDER.length) % PLACE_ORDER.length])
   const forward = () => {
     if (key === 'qualities' && turned < tally.length) setTurned(turned + 1)
     else if (key === 'deeds' && deed < deeds.length - 1) setDeed(deed + 1)
+    else if (key === 'city' && place) stepPlace(1)
+    else if (key === 'city' && page < PAGES.length - 1) { setPage(page + 1); setTucked(false) }
     else if (step < STEPS.length - 1) setStep(step + 1)
   }
   const back = () => {
     if (key === 'deeds' && deed > 0) setDeed(deed - 1)
     else if (key === 'qualities' && turned > 0) setTurned(turned - 1)
+    else if (key === 'city' && place) stepPlace(-1)
+    else if (key === 'city' && page > 0) { setPage(page - 1); setTucked(false) }
     else if (step > 0) setStep(step - 1)
   }
   useEffect(() => {
@@ -181,47 +214,40 @@ export default function RevealScreen({ session }) {
       )}
 
       {key === 'city' && (
-        <div className="reveal-city">
-          <ConsoleMap underlay={overlay} overlay={place ? ringAt(map.stops[place]) : null} onPlace={setPlace} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
+        <div className="reveal-city" data-layers={layers.join(' ')}>
+          <ConsoleMap padRight={cardRoom} underlay={overlay} overlay={place ? ringAt(map.stops[place]) : null} onPlace={(id) => { setPlace(id); setTucked(false) }} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
 
-          <div className="reveal-legend vellum ink-frame">
-            {place && (() => {
-              const q = content.question(place)
-              return (
-                <div className="place-gloss" data-testid="place-gloss">
-                  <span className="rubric">{regionNames[q.region]} &middot; {map.stops[q.id].label}</span>
-                  <p className="display place-title">{q.title}</p>
-                  <p className="place-text">{q.gloss ?? 'There is no note for this place yet.'}</p>
+          {tucked ? (
+            <button type="button" className="quill-button city-untuck" onClick={() => setTucked(false)}>Show the card</button>
+          ) : place ? (() => {
+            const q = content.question(place)
+            const n = PLACE_ORDER.indexOf(place)
+            return (
+              <div className="city-card vellum ink-frame place-gloss" data-testid="place-gloss" aria-live="polite">
+                <span className="rubric">{regionNames[q.region]} &middot; {map.stops[q.id].label}</span>
+                <p className="display place-title">{q.title}</p>
+                <p className="place-text">{q.gloss ?? 'There is no note for this place yet.'}</p>
+                <div className="card-foot">
+                  <button type="button" className="quill-button" onClick={() => stepPlace(-1)} aria-label="Previous place">&lsaquo;</button>
+                  <span className="meta"><span className="tally">{n + 1}</span> of <span className="tally">{PLACE_ORDER.length}</span></span>
+                  <button type="button" className="quill-button" onClick={() => stepPlace(1)} aria-label="Next place">&rsaquo;</button>
+                  <PlacePicker place={place} setPlace={setPlace} />
                   <button type="button" className="linklike dark" onClick={() => setPlace('')}>Close</button>
                 </div>
-              )
-            })()}
-            {!place && <>
-            <span className="rubric">The city after</span>
-            {QUALITIES.map((q) => <span key={q}><span className="swatch" style={{ background: QUALITY_COLOURS[q] }} aria-hidden="true" />{q}</span>)}
-            <span><span className="swatch round" style={{ background: '#c9a227' }} aria-hidden="true" />A prize taken</span>
-            <span className="meta">Each mark is a place; its size, how many came; its ring, what they did. Smoke rises where violence and sacrilege were the larger share of what was done. The road to the Golden Gate fills as the sack grows harsher.</span>
-            <ul className="region-summary">
-              {REGIONS.map((r) => {
-                const came = results.filter((x) => x.region === r).length
-                const word = !came ? 'untouched' : agg.smoke[r] >= 0.6 ? 'ravaged' : agg.smoke[r] >= 0.35 ? 'scarred' : 'stripped, but standing'
-                return <li key={r}><span className="display">{regionNames[r]}</span> <span className="meta">{word}{came ? <>; <span className="tally">{came}</span> came</> : null}</span></li>
-              })}
-            </ul>
-            </>}
-            <label className="read-place">
-              <span className="meta">{place ? 'Another place: click it on the map, or choose it' : 'What the sources say: click a place on the map, or choose one'}</span>
-              <select value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Read a place">
-                <option value="">Choose a place</option>
-                {REGIONS.map((r) => (
-                  <optgroup key={r} label={regionNames[r]}>
-                    {content.data.questions.filter((q) => q.region === r).map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-
-          </div>
+              </div>
+            )
+          })() : (
+            <div className="city-card vellum ink-frame" aria-live="polite">
+              <span className="rubric">The city after &middot; <span className="tally">{page + 1}</span> of <span className="tally">{PAGES.length}</span></span>
+              <p className="display card-title">{PAGES[page].title}</p>
+              <CityPage page={PAGES[page].key} results={results} agg={agg} setPlace={setPlace} />
+              <div className="card-foot">
+                <button type="button" className="quill-button" disabled={page === 0} onClick={() => setPage(page - 1)}>Back</button>
+                {page < PAGES.length - 1 && <button type="button" className="quill-button rubricated" onClick={() => setPage(page + 1)}>Next</button>}
+                <button type="button" className="linklike dark" onClick={() => setTucked(true)}>Hide the card</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -257,3 +283,66 @@ function DeedPicture({ sceneId }) {
   }, [sceneId])
   return <canvas className="deed-picture" ref={ref} aria-hidden="true" />
 }
+
+/** One page of the city card: a few lines for the instructor to read out, and the key to what has just appeared. */
+function CityPage({ page, results, agg, setPlace }) {
+  if (page === 'before') {
+    return (
+      <p className="card-text">
+        A third of the city was already ash before the crusaders broke in. Villehardouin counts three fires while the host lay before the walls, the worst of them in August 1203. The grey quarters are their burnt streets; smoke still rises from the fire set on the night of 12 April.
+      </p>
+    )
+  }
+  if (page === 'routes') {
+    return <p className="card-text">Each faint red line is one crusader&rsquo;s way through the streets, from the breach in the Petrion wall to their places: <span className="tally">{results.length}</span> ways in all, and no names.</p>
+  }
+  if (page === 'marks') {
+    return (
+      <>
+        <p className="card-text">Each mark is a place: its size, how many came; its ring, what they did there.</p>
+        <div className="card-key">
+          {QUALITIES.map((q) => <span key={q}><span className="swatch" style={{ background: QUALITY_COLOURS[q] }} aria-hidden="true" />{q}</span>)}
+          <span><span className="swatch round" style={{ background: '#c9a227' }} aria-hidden="true" />A prize taken</span>
+        </div>
+      </>
+    )
+  }
+  if (page === 'smoke') {
+    return (
+      <>
+        <p className="card-text">Smoke rises where violence and sacrilege were the larger share of what was done.</p>
+        <ul className="region-summary">
+          {REGIONS.map((r) => {
+            const came = results.filter((x) => x.region === r).length
+            const word = !came ? 'untouched' : agg.smoke[r] >= 0.6 ? 'ravaged' : agg.smoke[r] >= 0.35 ? 'scarred' : 'stripped, but standing'
+            return <li key={r}><span className="display">{regionNames[r]}</span> <span className="meta">{word}{came ? <>; <span className="tally">{came}</span> came</> : null}</span></li>
+          })}
+        </ul>
+      </>
+    )
+  }
+  if (page === 'refugees') {
+    return <p className="card-text">The harsher the sack, the more households take the road out of the city by the Golden Gate, as Choniates and his family did, five days after the city fell.</p>
+  }
+  return (
+    <>
+      <p className="card-text">Click any place on the map to read what the sources say about it, or choose one here. The arrows then step from place to place.</p>
+      <PlacePicker place="" setPlace={setPlace} />
+    </>
+  )
+}
+
+/** Every place in the city, by region, to open from a list. */
+function PlacePicker({ place, setPlace }) {
+  return (
+    <select className="place-picker" value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Read a place">
+      <option value="">Choose a place</option>
+      {REGIONS.map((r) => (
+        <optgroup key={r} label={regionNames[r]}>
+          {content.data.questions.filter((q) => q.region === r).map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  )
+}
+

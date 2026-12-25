@@ -47,9 +47,9 @@ npm run check
 4. Claiming follows the IM.
 5. The class tally matches hand-worked arithmetic.
 6. Whole simulated classes run end to end.
-7. Every scene has a stop on the map, every character in the text is in the bundled font, and the student data carries no nefas or notes.
+7. Every scene has a stop on the map, every character in the text is in the bundled font, and the student data carries no nefas or notes. The streets form one network inside the walls, every way from the breach keeps to the land, about a third of the city is burnt before the sack with only the Burned Streets standing in the ash, and people are always drawn shorter than the houses.
 8. The console's session: the class, the sack order, claiming and undo, code intake, saving and opening.
-9. Thirty deliberately broken copies of the code each make some check fail.
+9. Thirty-six deliberately broken copies of the code each make some check fail.
 
 On your own machine, with Chromium and Playwright installed, four more suites drive the built site in a browser. CI doesn't run these. (CI does check, after building, that the student page loads no nefas and no instructor's notes.)
 
@@ -57,13 +57,13 @@ On your own machine, with Chromium and Playwright installed, four more suites dr
 npm run check:play
 ```
 
-This plays all 31 places (all 41 scenes) on a phone-sized screen, decodes every result code against the rules, reloads mid-scene and after sealing, and runs once on a desktop with the banner walking, once in preview, once with the keyboard alone, and once with the network cut mid-run. After a sealed run it opens every place in the city, from the list and by tapping the map, and checks each shows its own gloss and nothing for the instructor. It fails on any console error or anything wider than the screen.
+This plays all 31 places (all 41 scenes) on a phone-sized screen, decodes every result code against the rules, reloads mid-scene and after sealing, and runs once on a desktop with the banner walking, once in preview, once with the keyboard alone, and once with the network cut mid-run. After a sealed run it opens every place in the city, from the chooser, the arrows and by tapping the map, and checks each shows its own gloss and nothing for the instructor, on a card over the map with the open place drawn clear of it. It fails on any console error or anything wider than the screen.
 
 ```bash
 npm run check:play-mutants
 ```
 
-This breaks the page eleven ways (a tapped place opening its neighbour, a missing gloss after the sack, wrong pick recorded, silver off by one, progress not saved, nefas shown, a prize card hidden, a leaf too wide for a phone, preview broken, no offline cache, a console error) and confirms the browser check catches each, after an unbroken control passes.
+This breaks the page fourteen ways (a tapped place opening its neighbour, the next place going back, the open place hidden under the card or dodged sideways off a phone screen, a missing gloss after the sack, wrong pick recorded, silver off by one, progress not saved, nefas shown, a prize card hidden, a leaf too wide for a phone, preview broken, no offline cache, a console error) and confirms the browser check catches each, after an unbroken control passes.
 
 ```bash
 npm run check:console
@@ -75,19 +75,19 @@ This runs a class of 30 through the console: the class set up by hand (one chara
 npm run check:console-mutants
 ```
 
-This breaks the console seventeen ways (the debrief reading out the instructor's note, a click on the city opening no place, a doubled character's two players merged on the endgame sheet, nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
+This breaks the console twenty ways (the debrief reading out the instructor's note, a click on the city opening no place, the city card showing the whole sack from its first page, the clicker skipping the card's pages, the city left under the card, a doubled character's two players merged on the endgame sheet, nefas over the wrong class size, bands over the wrong class size, nefas or a name on the projector, a wrong key, St Simeon taking a place, typed fama lost, refused codes cleared, nothing saved, a bad file opened, kept shown wrong, a student missing from the CSV, a missing join slip, no offline cache) and confirms the check catches each.
 
 ```bash
 npm run check:pin
 ```
 
-This swaps the map end to end. It draws a test map with a known scale, turn and offset, calibrates it in the pin tool from the eight landmarks, and requires the fit to land every landmark within a fifth of a block and the image to be drawn where the fit puts it. It drags a stop, places the way in, resizes a region, reloads, and downloads the map. Then it builds a copy of the site with that map.json and image, and nothing else changed, and runs the map checks and the student-page check on it. The student page and the console must both draw the new map.
+This swaps the map end to end. It draws a test map with a known scale, turn and offset, calibrates it in the pin tool from the eight landmarks, and requires the fit to land every landmark within a fifth of a block and the image to be drawn where the fit puts it. It drags a stop, places the way in, resizes a region, moves a street point and a corner of a burnt quarter, reloads, and downloads the map. Then it builds a copy of the site with that map.json and image, and nothing else changed, and runs the map checks and the student-page check on it. The student page and the console must both draw the new map.
 
 ```bash
 npm run check:pin-mutants
 ```
 
-This breaks the swap nine ways (a bad fit, clicks read in the wrong place, the image drawn unturned or not at all, a drag that doesn't stick, the calibration lost on download or reload, the image left out of the site, a region that won't resize) and confirms the check catches each.
+This breaks the swap ten ways (a bad fit, a street point that won't move, clicks read in the wrong place, the image drawn unturned or not at all, a drag that doesn't stick, the calibration lost on download or reload, the image left out of the site, a region that won't resize) and confirms the check catches each.
 
 To look at the page while editing:
 
@@ -105,7 +105,7 @@ Then open `/play.html#preview` to play any place, with the instructor's source n
 2. **Sack order.** Worked out by the IM's rule: those who entered the city in the order they got in, then those on the walls, then everyone else by fama, the shipwrecked last. Type or paste the order off the siege's results screen instead, or move anyone by hand.
 3. **Claiming,** for the projector. Names are called in order; each student names a region (click it, press its letter, or click the map) and their banner goes onto its next open place, with the join code shown large. 7 sends a student down the St Simeon path, R marks a refusal, U undoes.
 4. **Codes.** Paste result codes as they arrive, any number at once, names and all. Each is checked and matched; a typo fails its check letter and stays in the box to fix.
-5. **The sack,** for the projector, in the IM's order: the four qualities as bands (cards turned one at a time), the deeds worth telling (by faction, never by name), the silver against Venice's due, and the class's routes drawn on the city, with smoke where the sack ran harsh and a column of refugees on the road to the Golden Gate. Nefas never appears. The arrow keys or a presentation clicker move the narration on; F is full screen. For the debrief, click any place on the city (or choose it from the list) to put what the sources say about it on the screen.
+5. **The sack,** for the projector, in the IM's order: the four qualities as bands (cards turned one at a time), the deeds worth telling (by faction, never by name), the silver against Venice's due, and then the city after, on the whole screen, with a card that steps over it one page at a time, each page adding a layer: the city as it stood, a third of it already ash from the fires of 1203–04; every route through the streets from the breach; what was done at each place; smoke where the sack ran harsh; households on the road to the Golden Gate, more as the sack grows harsher; and every place, to read. Nefas never appears. The arrow keys or a presentation clicker move the narration and the card on; F is full screen. For the debrief, click any place on the city (or choose it) to put what the sources say about it on the card, and step from place to place with the arrows.
 6. **Endgame,** not for the projector: nefas for the Endgame Calculator, Venice, who holds what, and every student's sack. Copy it as text or download the table.
 7. **Print.** Join slips, the claiming and tally sheets, and the paper sack (a leaf per place, and the key).
 
@@ -117,7 +117,7 @@ The plan the game draws now is a placeholder. To put your own map under the sack
 
 1. **Open the base image**: a scan or drawing of the city, as PNG, JPEG or WebP. It stays on your computer.
 2. **Calibrate.** Choose a landmark (Hagia Sophia, the Golden Gate and so on) and click where it stands on your map. Do this for four or more, spread across the city. The tool fits the image to the game's plan and reports how far off each landmark is. A good fit misses by well under one city block.
-3. **Pin.** Drag each scene's stop onto its building, and set the way in, the five regions (place, size, turn) and the names. A phone-sized preview shows how a student will see each stop.
+3. **Pin.** Drag each scene's stop onto its building, and set the way in, the five regions (place, size, turn) and the names. A phone-sized preview shows how a student will see each stop. Then move the street points onto your map's own streets (every walker, route and refugee follows them) and trace the burnt quarters of 1203–04 by their corners.
 4. **Download map.json.** Put it and the image in `src/data/`, replacing the old map.json, and run `npm run check`. That check confirms the image is there, its size matches, and every stop lies on it.
 
 Nothing else changes. Stops, regions and routes stay in the game's own units, so the student page's zooms and the console's views keep working. The tool keeps your work in the browser between visits. If you reload, open the same image again and its calibration comes back. Before the map goes in, the rights to the image need to be cleared, because the site is public.

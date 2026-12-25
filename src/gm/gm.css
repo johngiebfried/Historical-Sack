@@ -169,15 +169,20 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .silver-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a8f94, #c9ccd0); }
 .silver-mark { position: absolute; top: -8px; bottom: -8px; width: 3px; background: var(--rubric); transform: translateX(-3px); }
 .silver-line { margin: 0; font-size: clamp(1.1rem, 1.8vw, 1.45rem); }
-.reveal-city { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 380px); }
-.reveal-city .gm-map { position: relative; }
-.reveal-legend { margin: 12px; padding: 1rem; display: grid; gap: 0.45rem; align-content: start; overflow-y: auto; }
-.region-summary { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
-/* The debrief: what the sources say about a place, read out to the class. */
-.read-place { display: grid; gap: 0.25rem; margin-top: 0.5rem; border-top: 1px solid rgba(43, 33, 24, 0.25); padding-top: 0.6rem; }
-.read-place select { font: inherit; font-family: var(--plain); padding: 0.3rem; background: var(--vellum-lit); border: 1.5px solid var(--ink); color: var(--ink); }
-/* In the side panel, in place of the legend, large enough to read from the back of the room. */
-.place-gloss { display: grid; gap: 0.4rem; justify-items: start; border-left: 6px solid var(--rubric); padding-left: 0.8rem; }
+.reveal-city { position: relative; min-height: 0; display: grid; }
+/* The city after: a card over the map that steps page by page, never a scrolling panel. */
+.city-card { position: absolute; right: 16px; bottom: 16px; width: clamp(320px, 30vw, 470px); max-height: calc(100% - 32px); padding: 1.1rem 1.3rem 1rem; display: grid; gap: 0.5rem; align-content: start; z-index: 2; animation: card-in 0.25s ease-out; }
+@keyframes card-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.card-title { margin: 0; font-size: clamp(1.4rem, 2vw, 2rem); line-height: 1.1; }
+.card-text { margin: 0; font-family: var(--plain); font-size: clamp(1.02rem, 1.25vw, 1.3rem); line-height: 1.45; }
+.card-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 1.05rem; }
+.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.3rem; }
+.card-foot .quill-button { padding: 0.35em 0.9em; }
+.city-untuck { position: absolute; right: 16px; bottom: 16px; z-index: 2; }
+.region-summary { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+.place-picker { font: inherit; font-family: var(--plain); padding: 0.3rem; background: var(--vellum-lit); border: 1.5px solid var(--ink); color: var(--ink); max-width: 100%; }
+/* A place read out to the class, large enough to read from the back of the room. */
+.place-gloss { border-left: 8px solid var(--rubric); }
 .place-title { margin: 0; font-size: clamp(1.4rem, 2vw, 2.1rem); line-height: 1.1; }
 .place-text { margin: 0; font-family: var(--plain); font-size: clamp(1.05rem, 1.3vw, 1.4rem); line-height: 1.45; }
 .reveal-nav { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 2px solid #000; }
@@ -240,9 +245,11 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 }
 
 @media (max-width: 900px) {
-  .order-cols, .codes-cols, .claim, .reveal-city { grid-template-columns: 1fr; }
+  .order-cols, .codes-cols, .claim { grid-template-columns: 1fr; }
+  .reveal-city { min-height: 70vh; }
+  .city-card { left: 8px; right: 8px; bottom: 8px; width: auto; }
   .gm.is-projector { height: auto; overflow: visible; }
-  .claim-stage, .reveal-city .gm-map { min-height: 60vh; }
+  .claim-stage { min-height: 60vh; }
   .claim-rail { border-left: none; }
   .gm-head { grid-template-columns: 1fr; }
   .holders { grid-column: auto; }

@@ -11,6 +11,9 @@ import { once, runMutants } from './lib/browser-mutants.mjs'
 
 const MUTANTS = [
   ['after the sack, a tapped place opens its neighbour', 'src/play/MapPanel.jsx', once('if (best) p.onPlace(best.id)', 'if (best) p.onPlace(p.places[(p.places.findIndex((x) => x.id === best.id) + 1) % p.places.length].id)')],
+  ['after the sack, the next place goes back', 'src/play/Screens.jsx', once('onClick={() => step(1)}', 'onClick={() => step(-1)}')],
+  ['after the sack, the open place hides under the card', 'src/play/App.jsx', once('cover={explore !== null ? sideRef : null}', 'cover={null}')],
+  ['after the sack, a phone\'s map dodges the card sideways', 'src/play/draw/mapPainter.js', once('? { right } : { bottom }', '? { right } : { right }')],
   ['after the sack, the gloss is missing', 'src/play/Screens.jsx', once("<p>{q.gloss ?? 'There is no note for this place yet.'}</p>", '<p>There is no note for this place yet.</p>')],
   ['every pick recorded as A', 'src/play/App.jsx', once('picks: [...record.picks, k]', "picks: [...record.picks, 'A']")],
   ['one mark less handed in than entered', 'src/play/App.jsx', once('update({ ...record, silver })', 'update({ ...record, silver: Math.max(0, silver - 1) })')],

@@ -6,14 +6,30 @@
  * painter draws a base image instead of the coastlines, and nothing else in
  * the game changes.
  */
+import { buildFabric, WIDTH, HOUSE, PERSON } from './fabric.js'
+import { pathCache } from './streets.js'
+
 const INK = '#2b2118', RUB = '#a32b25', GOLD = '#c9a227'
 
-function rng(seed) {
-  let a = seed
-  return () => {
-    a = (a * 1664525 + 1013904223) >>> 0
-    return a / 4294967296
+/** The city's fabric for a map, worked out once (the pin tool redraws often, with the same streets). */
+const fabrics = new Map()
+function fabricFor(geo) {
+  const key = JSON.stringify([geo.peninsula, geo.landWall, geo.streets, geo.burnt])
+  if (!fabrics.has(key)) {
+    if (fabrics.size > 3) fabrics.delete(fabrics.keys().next().value)
+    fabrics.set(key, buildFabric(geo))
   }
+  return fabrics.get(key)
+}
+
+/**
+ * How big to draw a house and a person at a given scale (pixels per world
+ * unit), so every page keeps the same proportions: a person is always
+ * shorter than the house beside them.
+ */
+export function figureSize(scale) {
+  const house = Math.max(2.2, HOUSE * scale)
+  return { house, person: Math.max(1.6, Math.min(house * 0.62, PERSON * scale * 1.1)) }
 }
 
 function inside(poly, x, z) {
@@ -24,6 +40,41 @@ function inside(poly, x, z) {
     if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c
   }
   return c
+}
+
+/**
+ * The view that keeps the city clear of a card over the map: `right` pixels
+ * along the right edge, or `bottom` pixels along the foot. The same view,
+ * shrunk if need be to fit the room left, and centred in it.
+ */
+export function fitAround(v, W, H, { right = 0, bottom = 0 } = {}) {
+  if ((!right && !bottom) || !W || !H) return v
+  const full = Math.min(W, H * 1.35)
+  const room = Math.min(Math.max(1, W - right), Math.max(1, H - bottom) * 1.35)
+  const span = v.span * Math.max(1, full / room)
+  const scale = full / span
+  return { cx: v.cx + right / 2 / scale, cz: v.cz + bottom / 2 / scale, span }
+}
+
+/** How much of the canvas's right edge or foot a card covers: whichever leaves the larger open map. */
+export function clearOf(c, b) {
+  const right = Math.max(0, c.right - b.left + 8), bottom = Math.max(0, c.bottom - b.top + 8)
+  return Math.max(0, c.width - right) * c.height >= c.width * Math.max(0, c.height - bottom) ? { right } : { bottom }
+}
+
+/** A numbered stop's disc: big enough to read, never much bigger than the houses around it. */
+const discR = (scale) => Math.max(9, Math.min(13, scale * 0.55))
+
+/** A way cut off where a walker on it stands: its points up to the nearest place to the walker, then the walker. */
+function upTo(way, w) {
+  let best = { i: 1, d: Infinity }
+  for (let i = 1; i < way.length; i++) {
+    const a = way[i - 1], b = way[i], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1
+    const t = Math.max(0, Math.min(1, ((w.x - a.x) * dx + (w.z - a.z) * dz) / l2))
+    const d = Math.hypot(w.x - a.x - dx * t, w.z - a.z - dz * t)
+    if (d < best.d - 1e-9) best = { i, d }
+  }
+  return [...way.slice(0, best.i), w]
 }
 
 /** Where a point on the canvas falls in world units, for clicks. Matches the transform paint() uses. */
@@ -66,13 +117,192 @@ export function worldToImage(affine, x, z) {
  */
 export function createPainter(map, regionNames, { image = null } = {}) {
   const geo = map.geo
-  // A fixed scatter of houses inside the walls, the same on every draw.
-  const houses = []
-  const r = rng(11)
-  for (let i = 0; geo && i < 900 && houses.length < 340; i++) {
-    const x = -30 + r() * 64
-    const z = -20 + r() * 44
-    if (x > geo.landWall.x + 0.6 && inside(geo.peninsula, x, z)) houses.push([x, z, r()])
+  const fab = geo?.peninsula ? fabricFor(geo) : null
+  // The plan under everything that moves, kept as a picture while the view stands still.
+  const still = { key: '', canvas: null }
+  // The way between two stops along the streets; without streets, straight.
+  const wayBetween = fab?.graph ? pathCache(fab.graph) : (a, b) => [a, b]
+
+
+  /** The still plan: water, land, burnt quarters, streets, houses, walls; or the base image. */
+  function drawPlan(ctx, { W, H, X, Y, scale, drawn, img, imgReady, view }) {
+    const poly = (pts, fill, stroke, lw = 1.2) => {
+      ctx.beginPath()
+      pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z))))
+      ctx.closePath()
+      if (fill) { ctx.fillStyle = fill; ctx.fill() }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke() }
+    }
+    const tower = (x, z, r = 1) => {
+      const cx = X(x), cy = Y(z), s = scale * r
+      ctx.fillStyle = '#d8cdb4'; ctx.fillRect(cx - s / 2, cy - s * 1.6, s, s * 1.6)
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(cx - s / 2, cy - s * 1.6, s, s * 1.6)
+      ctx.fillStyle = RUB; ctx.fillRect(cx - s / 2, cy - s * 0.8, s, s * 0.12)
+    }
+    if (drawn !== 'full' || !geo) {
+      // The instructor's map: the base image, laid into world units by its calibration.
+      ctx.fillStyle = '#e9dcbc'; ctx.fillRect(0, 0, W, H)
+      if (map.image?.affine && imgReady) {
+        const [a, b, c, d, e, f] = map.image.affine
+        ctx.save()
+        ctx.transform(scale * a, scale * d, scale * b, scale * e, W / 2 + (c - view.cx) * scale, H / 2 + (f - view.cz) * scale)
+        ctx.drawImage(img, 0, 0)
+        ctx.restore()
+      }
+      if (fab && geo.burnt?.length) {
+        ctx.save()
+        for (const f of geo.burnt) poly(f.pts, 'rgba(70,58,46,0.16)', 'rgba(70,58,46,0.5)', 1.2)
+        ctx.restore()
+      }
+      if (drawn === 'outline' && geo) {
+        for (const g of [geo.peninsula, geo.europe, geo.asia, geo.galata]) poly(g, null, 'rgba(163,43,37,0.85)', 2)
+      }
+    } else {
+    // Water, with the scribe's wavelets.
+    ctx.fillStyle = '#86a3a1'; ctx.fillRect(0, 0, W, H)
+    ctx.strokeStyle = 'rgba(30,59,69,0.35)'; ctx.lineWidth = 1
+    const step = Math.max(14, scale * 2.2)
+    for (let y = Y(-60) % step; y < H; y += step) {
+      for (let x = ((y / step) % 2) * step * 0.6; x < W; x += step * 1.4) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + step * 0.25, y - 3, x + step * 0.5, y); ctx.stroke()
+      }
+    }
+
+    // Land, the city, its ridge and its houses.
+    poly(geo.europe, '#e3d3ab', INK, 1.4)
+    poly(geo.asia, '#e0cfa6', INK, 1.4)
+    poly(geo.galata, '#e3d3ab', INK, 1.2)
+    poly(geo.peninsula, '#efe2c4', null)
+    ctx.strokeStyle = 'rgba(90,74,55,0.45)'; ctx.lineWidth = 1
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 8) * Math.PI * 2
+      const x = geo.ridge.cx + Math.cos(a) * geo.ridge.rx * 0.6
+      const z = geo.ridge.cz + Math.sin(a) * geo.ridge.rz * 0.5
+      ctx.beginPath(); ctx.arc(X(x), Y(z) + scale, scale * 1.4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke()
+    }
+    if (fab) drawFabric(ctx, { X, Y, scale })
+
+    // Sea walls along the shore, and the land walls facing Thrace.
+    poly(geo.peninsula, null, INK, Math.max(1.6, scale * 0.28))
+    for (let i = 0; i < geo.peninsula.length; i += 3) {
+      const [x, z] = geo.peninsula[i]
+      ctx.fillStyle = INK; ctx.fillRect(X(x) - scale * 0.25, Y(z) - scale * 0.25, scale * 0.5, scale * 0.5)
+    }
+    const lw = geo.landWall
+    ctx.strokeStyle = INK
+    for (const dx of [0, 0.9]) {
+      ctx.lineWidth = Math.max(1.6, scale * (dx ? 0.18 : 0.32))
+      ctx.beginPath(); ctx.moveTo(X(lw.x - dx), Y(lw.from)); ctx.lineTo(X(lw.x - dx), Y(lw.to)); ctx.stroke()
+    }
+    for (let z = lw.from + 1; z < lw.to; z += 2.2) tower(lw.x, z, 0.55)
+    }
+
+  }
+
+  /** Gardens, the burnt quarters, streets and lanes, and the houses: standing, or burnt to their walls. */
+  function drawFabric(ctx, { X, Y, scale }) {
+    const { house } = figureSize(scale)
+    const k = house / (HOUSE * scale) // houses keep a readable size when the whole city is in view
+    // Gardens and orchards where the city thinned out toward the land walls.
+    ctx.fillStyle = 'rgba(96,120,70,0.5)'
+    for (const g of fab.gardens) {
+      ctx.beginPath(); ctx.arc(X(g.x), Y(g.z), Math.max(1.2, scale * (0.16 + g.k * 0.1)), 0, Math.PI * 2); ctx.fill()
+    }
+    // Ash where the fires of 1203 and 1204 went through, darker toward the edges where they burned out.
+    if (geo.burnt?.length) {
+      ctx.save()
+      ctx.beginPath(); geo.peninsula.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath(); ctx.clip()
+      for (const f of geo.burnt) {
+        ctx.beginPath(); f.pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath()
+        ctx.fillStyle = '#c3b59b'; ctx.fill()
+        ctx.save(); ctx.clip()
+        ctx.strokeStyle = 'rgba(64,50,38,0.22)'; ctx.lineWidth = Math.max(4, scale * 1.4); ctx.stroke()
+        ctx.strokeStyle = 'rgba(64,50,38,0.3)'; ctx.lineWidth = Math.max(1.5, scale * 0.35); ctx.stroke()
+        ctx.restore()
+      }
+      ctx.restore()
+    }
+    // Lanes, then streets, then the Mese: each a paved way between darker edges.
+    for (const kind of ['lane', 'street', 'main']) {
+      const w = Math.max(kind === 'lane' ? 0.8 : kind === 'street' ? 1.6 : 2.4, WIDTH[kind] * scale)
+      const ways = fab.strokes.filter((s) => s.kind === kind)
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      if (kind !== 'lane') {
+        ctx.beginPath(); for (const s of ways) { ctx.moveTo(X(s.a.x), Y(s.a.z)); ctx.lineTo(X(s.b.x), Y(s.b.z)) }
+        ctx.strokeStyle = kind === 'main' ? 'rgba(120,96,62,0.85)' : 'rgba(140,116,80,0.7)'; ctx.lineWidth = w + Math.max(1.2, scale * 0.08); ctx.stroke()
+      }
+      ctx.beginPath(); for (const s of ways) { ctx.moveTo(X(s.a.x), Y(s.a.z)); ctx.lineTo(X(s.b.x), Y(s.b.z)) }
+      ctx.strokeStyle = kind === 'lane' ? 'rgba(150,126,90,0.55)' : kind === 'main' ? '#f6eedb' : '#efe4ca'; ctx.lineWidth = w; ctx.stroke()
+      ctx.lineCap = 'butt'
+    }
+    // Houses, batched by roof: tile for most, lead for a few, and the burnt ones as broken shells.
+    const quad = (h, grow) => {
+      const c = Math.cos(h.a), s = Math.sin(h.a), w = (h.w * k * grow) / 2, d = (h.d * k * grow) / 2
+      const x = X(h.x), y = Y(h.z)
+      ctx.moveTo(x + (c * w - s * d) * scale, y + (s * w + c * d) * scale)
+      ctx.lineTo(x + (-c * w - s * d) * scale, y + (-s * w + c * d) * scale)
+      ctx.lineTo(x + (-c * w + s * d) * scale, y + (-s * w - c * d) * scale)
+      ctx.lineTo(x + (c * w + s * d) * scale, y + (s * w - c * d) * scale)
+      ctx.closePath()
+    }
+    const standing = fab.houses.filter((h) => h.fire < 0)
+    for (const [fill, pick] of [['#b4643f', (h) => h.k <= 0.72], ['#c47c55', (h) => h.k > 0.72 && h.k <= 0.88], ['#8fa3a8', (h) => h.k > 0.88]]) {
+      ctx.beginPath(); for (const h of standing) if (pick(h)) quad(h, 1)
+      ctx.fillStyle = fill; ctx.fill()
+    }
+    if (house > 6) { ctx.beginPath(); for (const h of standing) quad(h, 1); ctx.strokeStyle = 'rgba(43,33,24,0.45)'; ctx.lineWidth = 0.8; ctx.stroke() }
+    // Burnt: a third of these are gone to bare ash; the rest are rubble inside broken walls.
+    const burnt = fab.houses.filter((h) => h.fire >= 0 && h.k > 0.3)
+    ctx.beginPath(); for (const h of burnt) quad(h, 0.85)
+    ctx.fillStyle = 'rgba(120,106,90,0.32)'; ctx.fill()
+    // Scattered stones and charred beams across the ash.
+    ctx.beginPath()
+    for (const h of fab.houses) {
+      if (h.fire < 0) continue
+      const x = X(h.x + Math.cos(h.k * 40) * 0.25), y = Y(h.z + Math.sin(h.k * 40) * 0.25), l = Math.max(1.2, scale * 0.12)
+      ctx.moveTo(x - l, y - l * 0.4); ctx.lineTo(x + l, y + l * 0.4)
+    }
+    ctx.strokeStyle = 'rgba(40,32,26,0.55)'; ctx.lineWidth = Math.max(0.7, scale * 0.05); ctx.stroke()
+    // What is left standing of each: two or three walls, blackened.
+    ctx.beginPath()
+    for (const h of burnt) {
+      const c = Math.cos(h.a), s = Math.sin(h.a), w = (h.w * k * 0.9) / 2, d = (h.d * k * 0.9) / 2
+      const x = X(h.x), y = Y(h.z)
+      const P = [[c * w - s * d, s * w + c * d], [-c * w - s * d, -s * w + c * d], [-c * w + s * d, -s * w - c * d], [c * w + s * d, s * w - c * d]].map(([u, v]) => [x + u * scale, y + v * scale])
+      const from = Math.floor(h.k * 4) % 4, sides = h.k > 0.75 ? 3 : 2
+      ctx.moveTo(...P[from])
+      for (let i = 1; i <= sides; i++) ctx.lineTo(...P[(from + i) % 4])
+    }
+    ctx.strokeStyle = 'rgba(46,38,31,0.85)'; ctx.lineWidth = Math.max(0.7, Math.min(1.6, scale * 0.07)); ctx.stroke()
+    // The burnt quarters named, once there is room.
+    for (const l of fab.fireLabels) {
+      if (!l || scale < (l.small ? 24 : 6)) continue
+      const size = Math.max(11, Math.min(16, scale * 1.1))
+      ctx.font = `italic ${size}px Hand, Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(207,194,169,0.9)'; ctx.strokeText(l.name, X(l.x), Y(l.z))
+      ctx.fillStyle = '#4a3b2c'; ctx.fillText(l.name, X(l.x), Y(l.z))
+    }
+  }
+
+  /** The April fire still smoulders on the day of the sack: thin smoke over it. */
+  const smokeFrom = (geo?.burnt ?? []).filter((f) => f.smoulders).flatMap((f) => {
+    const xs = f.pts.map((p) => p[0]), zs = f.pts.map((p) => p[1])
+    const out = []
+    for (let i = 0; i < 40 && out.length < 3; i++) {
+      const x = Math.min(...xs) + ((i * 0.618) % 1) * (Math.max(...xs) - Math.min(...xs))
+      const z = Math.min(...zs) + ((i * 0.382 + 0.5) % 1) * (Math.max(...zs) - Math.min(...zs))
+      if (inside(f.pts, x, z) && inside(geo.peninsula, x, z)) out.push({ x, z })
+    }
+    return out
+  })
+  function smoulder(ctx, { X, Y, scale, t }) {
+    smokeFrom.forEach((p, i) => {
+      for (let j = 0; j < 5; j++) {
+        const rise = (t * 0.18 + j / 5 + i * 0.27) % 1
+        ctx.beginPath(); ctx.arc(X(p.x + Math.sin(rise * 3 + i) * 0.5 + rise * 1.2), Y(p.z - rise * 3.2), Math.max(1.5, scale * (0.25 + rise * 0.8)), 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(88,80,74,${0.22 * (1 - rise)})`; ctx.fill()
+      }
+    })
   }
 
   // placeholder: 'full' draws the drawn plan; 'outline' its coast over the base image (for calibrating); 'none' neither.
@@ -81,13 +311,6 @@ export function createPainter(map, regionNames, { image = null } = {}) {
     const X = (x) => W / 2 + (x - view.cx) * scale
     const Y = (z) => H / 2 + (z - view.cz) * scale
 
-    const poly = (pts, fill, stroke, lw = 1.2) => {
-      ctx.beginPath()
-      pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z))))
-      ctx.closePath()
-      if (fill) { ctx.fillStyle = fill; ctx.fill() }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke() }
-    }
     const label = (text, x, z, { size = 14, color = INK, italic = false, align = 'center' } = {}) => {
       ctx.font = `${italic ? 'italic ' : ''}${size}px Hand, Georgia, serif`
       ctx.textAlign = align; ctx.textBaseline = 'middle'
@@ -126,59 +349,26 @@ export function createPainter(map, regionNames, { image = null } = {}) {
 
     const img = typeof image === 'function' ? image() : image
     const drawn = placeholder ?? (map.image ? 'none' : 'full')
-    if (drawn !== 'full' || !geo) {
-      // The instructor's map: the base image, laid into world units by its calibration.
-      ctx.fillStyle = '#e9dcbc'; ctx.fillRect(0, 0, W, H)
-      if (map.image?.affine && img?.complete && img.naturalWidth) {
-        const [a, b, c, d, e, f] = map.image.affine
-        ctx.save()
-        ctx.transform(scale * a, scale * d, scale * b, scale * e, W / 2 + (c - view.cx) * scale, H / 2 + (f - view.cz) * scale)
-        ctx.drawImage(img, 0, 0)
-        ctx.restore()
+    const imgReady = !!(img?.complete && img.naturalWidth)
+    const m = ctx.getTransform?.()
+    const dpr = m ? m.a : 1
+    const cacheable = typeof document !== 'undefined' && m && m.b === 0 && m.c === 0 && m.e === 0 && m.f === 0 && Math.abs(m.a - m.d) < 1e-9
+    const fontReady = typeof document === 'undefined' || !document.fonts || document.fonts.check('12px Hand')
+    const key = [W, H, dpr, view.cx.toFixed(4), view.cz.toFixed(4), view.span.toFixed(4), drawn, imgReady, fontReady].join('|')
+    if (cacheable) {
+      if (still.key !== key) {
+        still.canvas ??= document.createElement('canvas')
+        still.canvas.width = Math.max(1, Math.round(W * dpr)); still.canvas.height = Math.max(1, Math.round(H * dpr))
+        const c2 = still.canvas.getContext('2d')
+        c2.setTransform(dpr, 0, 0, dpr, 0, 0)
+        drawPlan(c2, { W, H, X, Y, scale, drawn, img, imgReady, view })
+        still.key = key
       }
-      if (drawn === 'outline' && geo) {
-        for (const g of [geo.peninsula, geo.europe, geo.asia, geo.galata]) poly(g, null, 'rgba(163,43,37,0.85)', 2)
-      }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(still.canvas, 0, 0); ctx.restore()
     } else {
-    // Water, with the scribe's wavelets.
-    ctx.fillStyle = '#86a3a1'; ctx.fillRect(0, 0, W, H)
-    ctx.strokeStyle = 'rgba(30,59,69,0.35)'; ctx.lineWidth = 1
-    const step = Math.max(14, scale * 2.2)
-    for (let y = Y(-60) % step; y < H; y += step) {
-      for (let x = ((y / step) % 2) * step * 0.6; x < W; x += step * 1.4) {
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + step * 0.25, y - 3, x + step * 0.5, y); ctx.stroke()
-      }
+      drawPlan(ctx, { W, H, X, Y, scale, drawn, img, imgReady, view })
     }
-
-    // Land, the city, its ridge and its houses.
-    poly(geo.europe, '#e3d3ab', INK, 1.4)
-    poly(geo.asia, '#e0cfa6', INK, 1.4)
-    poly(geo.galata, '#e3d3ab', INK, 1.2)
-    poly(geo.peninsula, '#efe2c4', null)
-    ctx.strokeStyle = 'rgba(90,74,55,0.45)'; ctx.lineWidth = 1
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 8) * Math.PI * 2
-      const x = geo.ridge.cx + Math.cos(a) * geo.ridge.rx * 0.6
-      const z = geo.ridge.cz + Math.sin(a) * geo.ridge.rz * 0.5
-      ctx.beginPath(); ctx.arc(X(x), Y(z) + scale, scale * 1.4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke()
-    }
-    const hw = Math.max(3, Math.min(9, scale * 0.64)), hh = hw * 0.68
-    for (const [x, z, k] of houses) { ctx.fillStyle = k > 0.85 ? '#8fa3a8' : '#b4643f'; ctx.fillRect(X(x) - hw / 2, Y(z) - hh / 2, hw, hh) }
-
-    // Sea walls along the shore, and the land walls facing Thrace.
-    poly(geo.peninsula, null, INK, Math.max(1.6, scale * 0.28))
-    for (let i = 0; i < geo.peninsula.length; i += 3) {
-      const [x, z] = geo.peninsula[i]
-      ctx.fillStyle = INK; ctx.fillRect(X(x) - scale * 0.25, Y(z) - scale * 0.25, scale * 0.5, scale * 0.5)
-    }
-    const lw = geo.landWall
-    ctx.strokeStyle = INK
-    for (const dx of [0, 0.9]) {
-      ctx.lineWidth = Math.max(1.6, scale * (dx ? 0.18 : 0.32))
-      ctx.beginPath(); ctx.moveTo(X(lw.x - dx), Y(lw.from)); ctx.lineTo(X(lw.x - dx), Y(lw.to)); ctx.stroke()
-    }
-    for (let z = lw.from + 1; z < lw.to; z += 2.2) glyphs.tower(lw.x, z, 0.55)
-    }
+    if (drawn === 'full' && fab) smoulder(ctx, { X, Y, scale, t })
 
     // Regions: the player's tinted and outlined; all named before a run starts.
     const big = Math.max(12, Math.min(20, scale * 1.6))
@@ -206,7 +396,7 @@ export function createPainter(map, regionNames, { image = null } = {}) {
       else if (scale > 9) label(p.name, p.at[0], p.at[1], { size: big - 4, align: p.align ?? 'center' })
     }
     // The route's numbered stops are drawn over everything; a region's name steps up or down out of their way.
-    const discs = (route ?? []).slice(1).map((p) => ({ cx: X(p.x), cy: Y(p.z), r: Math.max(9, scale * 0.9) + 3 }))
+    const discs = (route ?? []).slice(1).map((p) => ({ cx: X(p.x), cy: Y(p.z), r: discR(scale) + 3 }))
     const clearOf = (text, size, x, y) => {
       ctx.font = `${size}px Hand, Georgia, serif`
       const hw = ctx.measureText(text).width / 2, hh = size * 0.6
@@ -228,16 +418,19 @@ export function createPainter(map, regionNames, { image = null } = {}) {
 
     // The route so far, the numbered stops, and the banner.
     if (route?.length) {
+      // The way walked so far, along the streets; the leg being walked only as far as the banner.
       const visible = Math.min(route.length, done + 2)
-      ctx.setLineDash([scale * 0.6, scale * 0.5]); ctx.strokeStyle = RUB; ctx.lineWidth = Math.max(2, scale * 0.22)
-      ctx.beginPath()
-      for (let i = 0; i < visible; i++) {
-        const p = i === visible - 1 && walker ? walker : route[i]
-        if (i) ctx.lineTo(X(p.x), Y(p.z)); else ctx.moveTo(X(p.x), Y(p.z))
+      ctx.setLineDash([Math.max(4, scale * 0.6), Math.max(3, scale * 0.5)]); ctx.strokeStyle = RUB; ctx.lineWidth = Math.max(2, scale * 0.2)
+      ctx.lineJoin = 'round'
+      ctx.beginPath(); ctx.moveTo(X(route[0].x), Y(route[0].z))
+      for (let i = 1; i < visible; i++) {
+        const way = wayBetween(route[i - 1], route[i])
+        const pts = i === visible - 1 && walker ? upTo(way, walker) : way
+        for (const p of pts.slice(1)) ctx.lineTo(X(p.x), Y(p.z))
       }
-      ctx.stroke(); ctx.setLineDash([])
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineJoin = 'miter'
       route.slice(1).forEach((p, i) => {
-        const cx = X(p.x), cy = Y(p.z), rr = Math.max(9, scale * 0.9)
+        const cx = X(p.x), cy = Y(p.z), rr = discR(scale)
         ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fillStyle = i < done ? GOLD : '#f7eed9'; ctx.fill()
         ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke()
         ctx.font = `700 ${Math.round(rr * 1.1)}px 'Iowan Old Style', Georgia, serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
@@ -245,15 +438,31 @@ export function createPainter(map, regionNames, { image = null } = {}) {
       })
     }
     if (walker && banner) {
-      const cx = X(walker.x), cy = Y(walker.z), s = Math.max(1, scale / 9)
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, cy, 8 * s, 3 * s, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 40 * s); ctx.stroke()
-      const wave = Math.sin(t * 6) * 2 * s
-      ctx.beginPath(); ctx.moveTo(cx, cy - 40 * s); ctx.lineTo(cx + 24 * s, cy - 36 * s + wave); ctx.lineTo(cx + 17 * s, cy - 30 * s)
-      ctx.lineTo(cx + 24 * s, cy - 24 * s + wave); ctx.lineTo(cx, cy - 26 * s); ctx.closePath()
-      ctx.fillStyle = '#b8402f'; ctx.fill(); ctx.lineWidth = 1.2 * s; ctx.stroke()
-      ctx.strokeStyle = '#e8e2d2'; ctx.lineWidth = 2 * s; ctx.beginPath()
-      ctx.moveTo(cx + 9 * s, cy - 37 * s); ctx.lineTo(cx + 9 * s, cy - 29 * s); ctx.moveTo(cx + 5 * s, cy - 33 * s); ctx.lineTo(cx + 13 * s, cy - 33 * s); ctx.stroke()
+      // The player: a figure a little smaller than a house, carrying the banner on its pole.
+      const { house } = figureSize(scale)
+      const ph = Math.max(5, Math.min(14, house * 0.85)), pole = ph * 2.4
+      // At a stop the figure stands beside its disc rather than under the number.
+      let cx = X(walker.x), cy = Y(walker.z)
+      const rr = discR(scale)
+      for (const p of (route ?? []).slice(1)) {
+        const d = Math.hypot(X(p.x) - cx, Y(p.z) - cy), k = Math.max(0, 1 - d / (rr * 2.2))
+        if (k > 0) { cx += k * (rr + 3); cy += k * rr * 0.55; break }
+      }
+      const u = ph / 10
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, cy, 4 * u, 1.5 * u, 0, 0, Math.PI * 2); ctx.fill()
+      // The figure: head, body, legs.
+      ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = Math.max(1, 1.6 * u)
+      ctx.beginPath(); ctx.arc(cx - 1.5 * u, cy - 8.6 * u, 1.5 * u, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.moveTo(cx - 1.5 * u, cy - 7 * u); ctx.lineTo(cx - 1.5 * u, cy - 3.5 * u); ctx.lineTo(cx - 3 * u, cy); ctx.moveTo(cx - 1.5 * u, cy - 3.5 * u); ctx.lineTo(cx, cy)
+      ctx.moveTo(cx - 1.5 * u, cy - 6 * u); ctx.lineTo(cx + 1.2 * u, cy - 6.5 * u); ctx.stroke()
+      // The pole and the banner.
+      ctx.lineWidth = Math.max(1, 1.2 * u); ctx.beginPath(); ctx.moveTo(cx + 1.2 * u, cy - 1 * u); ctx.lineTo(cx + 1.2 * u, cy - pole); ctx.stroke()
+      const wave = Math.sin(t * 6) * 0.8 * u, top = cy - pole, bx = cx + 1.2 * u
+      ctx.beginPath(); ctx.moveTo(bx, top); ctx.lineTo(bx + 9 * u, top + 1.5 * u + wave); ctx.lineTo(bx + 6.5 * u, top + 4 * u)
+      ctx.lineTo(bx + 9 * u, top + 6.5 * u + wave); ctx.lineTo(bx, top + 6 * u); ctx.closePath()
+      ctx.fillStyle = '#b8402f'; ctx.fill(); ctx.lineWidth = Math.max(0.8, 0.6 * u); ctx.stroke()
+      ctx.strokeStyle = '#e8e2d2'; ctx.lineWidth = Math.max(0.8, 0.8 * u); ctx.beginPath()
+      ctx.moveTo(bx + 3.4 * u, top + 1.4 * u); ctx.lineTo(bx + 3.4 * u, top + 4.8 * u); ctx.moveTo(bx + 1.8 * u, top + 3.1 * u); ctx.lineTo(bx + 5 * u, top + 3.1 * u); ctx.stroke()
     }
   }
 }
