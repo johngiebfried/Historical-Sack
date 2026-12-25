@@ -30,6 +30,8 @@
 > Chalices, a jewelled Gospel cover and a censer go into your sack. The chapel's priest saw your face.
 `marks 200 · fama -1 · nefas +1`
 
+**Student gloss.** Villehardouin says Blachernae surrendered to Henry, Count Baldwin's brother, on condition that no one inside be harmed, and that much treasure was found there. Choniates says instead that the Latins took it by assault, without difficulty, the day before.
+
 **Source note.** *Status: attested.*
 
 - **The surrender.** Villehardouin §250: as the Bucoleon surrendered to Boniface, Blachernae surrendered to Henry, Count Baldwin's brother, on condition that no harm be done to those inside. Much treasure was found there. Each lord garrisoned the palace given to him and set a guard on its treasure.
@@ -60,6 +62,8 @@
 **D.** Fetch Henry, and stand guard on the strongroom until he arrives.
 > Henry looks at the room for a long time, then at you. He sees you rewarded from it, and he remembers your name.
 `marks 100 · fama +2 · nefas 0`
+
+**Student gloss.** Clari lists what was found in Blachernae: the crowns of earlier emperors, their gold jewellery, silk and imperial robes, and precious stones. The regalia used to crown Baldwin emperor on 16 May were a separate set, which the game puts in the Great Palace.
 
 **Source note.** *Status: attested.*
 
@@ -92,6 +96,8 @@
 
 **Item card: The Lost Shroud.** Every player at this position receives the card, whatever they choose. It reads: *You looked for it. No one, Greek or Frank, knows what became of it when the city was taken.*
 
+**Student gloss.** Clari writes that St Mary of Blachernae held the shroud of Christ, which rose upright every Friday so that his figure could be seen, and that no one, Greek or Frank, knew what became of it when the city fell. The first Friday after the fall was 16 April.
+
 **Source note.** *Status: attested; the scene is dated by calculation.*
 
 - **The shroud.** Clari ch. 92: in the church of St Mary of Blachernae was the shroud in which Christ was wrapped, which every Friday raised itself upright so that his form could be seen, and no one, Greek or Frank, knew what became of it when the city was taken.
@@ -121,6 +127,8 @@
 **D.** Strip the armoury and move on.
 > Crossbows, good mail and a chest of bolts. Someone else can be lord of an empty tower.
 `marks 150 · fama 0 · nefas 0`
+
+**Student gloss.** Each lord garrisoned the palace that surrendered to him, Villehardouin says. Choniates writes that the leaders let those who wished leave the city, and that soldiers searched the refugees as they went. The tower itself is invented.
 
 **Source note.** *Status: the conditions are attested; the tower is invented.*
 
@@ -152,6 +160,8 @@
 > The cups, the dishes and the salt cellars all go into the sack. The servants watch the meat go cold.
 `marks 300 · fama 0 · nefas 0`
 
+**Student gloss.** This scene is invented. What is real: Henry's terms protected the people inside Blachernae, so a household would have been there to find.
+
 **Source note.** *Status: invented. You asked to keep this scene.*
 
 - **What is real.** The surrender terms protected those inside the palace (Villehardouin §250), so a household would have been there to be found. The meal and the servants are invented.
@@ -180,6 +190,8 @@
 **D.** Hold them, and send to their relatives for a ransom.
 > The ransom comes in two days. You let them go to the gate with nothing.
 `marks 300 · fama -1 · nefas +2`
+
+**Student gloss.** The family is invented; the conditions are real. Henry's terms protected those inside the palace, and the leaders let those who wished leave the city, but Choniates says soldiers searched refugees in the streets for gold hidden in their clothes.
 
 **Source note.** *Status: the conditions are attested; the family is invented.*
 
@@ -210,6 +222,8 @@
 **D.** Ride out on one in a courtier's robe, with a lady's veil tied over its head.
 > Your comrades laugh. The Greeks you pass don't.
 `marks 50 · fama -1 · nefas +1`
+
+**Student gloss.** Villehardouin says horses, palfreys and mules were taken on the first day, and reckons the booty, leaving out what was stolen and Venice's share, at 400,000 marks of silver and at least 10,000 horses. The oath named gold, silver and cloth, not horses. Choniates says Latins dressed their horses in fine veils and women's headdresses to mock the Greeks.
 
 **Source note.** *Status: attested.*
 
@@ -250,6 +264,8 @@
   3. Depose him and appoint a Latin.
 - **Otherwise.** If no one chooses B, he leaves as he did historically, and the Greek church has a head outside Latin control.
 - **Your call.** I've given the capture no individual votes, so that it can't multiply with class size. Tell me if you want that changed.
+
+**Student gloss.** Choniates himself left the city on 17 April, five days after its fall, in a winter storm, with his wife near childbirth; he told the young women to smear mud on their faces, and when a soldier carried off a judge's daughter he appealed to passing troops by their own oath until she was freed. The patriarch went ahead of them on a donkey, in a single coat. Choniates left by the Golden Gate in the south; the game moves his road to Blachernae.
 
 **Source note.** *Status: attested; moved from the Golden Gate to this gate for the game.*
 

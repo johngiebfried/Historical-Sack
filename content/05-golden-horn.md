@@ -30,6 +30,8 @@
 > The doors give. Whatever sanctuary the church once offered, it offers none tonight.
 `marks 100 · fama -2 · nefas +1`
 
+**Student gloss.** Gunther of Pairis says almost two thousand citizens were killed on the day of the fighting, and insists it was not by crusaders but by Westerners who had once lived in the city and been expelled as suspected traitors. Many Western residents, Genoese, Venetians and Pisans, had fled to the crusaders after the great fire of August 1203. Their grievance went back to the massacre of the city's Latins in 1182.
+
 **Source note.** *Status: **P** for the killing; attested for the expulsion.*
 
 - **The killing.** Gunther ch. 18, via your paper: almost two thousand citizens fell, not at the crusaders' hands, Gunther insists, but at the hands of Franks, Italians, Venetians, Germans and others who had once lived in the city and had been expelled as suspected traitors at the time of the siege. Your paper places this on 12 April, during the fighting, not during the sack.
@@ -70,6 +72,8 @@
 
 **GM note.** If the student playing Domenico (#52) is in this region, this is their own door. Read the scene to them from the doorway, with the choices as what they do when the French come: A holds the door, B fails to stop the icons being stripped, C gives the household up, D strikes the bargain. Keep the same rewards. Choice A is what Choniates says his Venetian friend did.
 
+**Student gloss.** This is Choniates' own story. On the day the city fell, friends crowded into the house where he was staying, behind a dark, low porch; a Venetian acquaintance put on armour, claimed the house as his own, and drove off looters, until the French came in numbers and he led the family out as if they were his captives. Choniates was never taken; that choice is counterfactual.
+
 **Source note.** *Status: attested; Choniates' capture is counterfactual.*
 
 - **The house.** Choniates (Mag. 322–23): on the day the city fell, friends crowded into his house, whose dark and hard-to-find entrance lay under a low portico. His great house in the Sphorakion district had burned in the second fire. A Venetian acquaintance put on armour, pretended to be one of the soldiers, told them in their own language that he had taken the house first, and beat off the looters. When the French came in larger numbers he could no longer hold them, so he led the family to a house of Venetian acquaintances and then out, as though they were his captives.
@@ -103,6 +107,8 @@
 > You obey. By the time the allotment comes, the best houses have long since been taken by men who didn't.
 `marks 0 · fama +1 · nefas 0`
 
+**Student gloss.** Clari says it was cried through the army that no one should take a house until the division was decided, but the rich men secretly seized the best houses first. When the poor knights and common soldiers found out, it was every man for himself. Some historians argue that this broken promise is where the sack began.
+
 **Source note.** *Status: attested.*
 
 - **The order and the seizure.** Clari ch. 80: it was cried through the host that no one should take a house until it was decided how they would be divided. The rich men then met secretly and seized the best houses before the poor knights and the commons knew. When the poor found out, they went every man for himself and took what they could, and there were plenty of houses left.
@@ -135,6 +141,8 @@
 > The bishops are pleased with the first prophecy and uneasy about the second. They remember who brought it.
 `marks 0 · fama +1 · nefas 0`
 
+**Student gloss.** Clari describes two copper women, each at least twenty feet high, before the Exchange: one pointed west, with an inscription saying conquerors would come from there, and the other pointed to an unseemly place, saying they would be thrown out there. The money-changers who sat there with heaps of coins and jewels were fewer now the city had fallen. Putting the Exchange in this region is the game's guess.
+
 **Source note.** *Status: attested.*
 
 - **The statues.** Clari ch. 91: two copper images of women, each at least twenty feet high. One stretched her hand toward the West, inscribed that from the West would come those who would conquer Constantinople. The other pointed to an unseemly place, saying that there they would be thrown out again.
@@ -164,6 +172,8 @@
 **D.** Leave him with what he buried.
 > You walk out past the turned earth. Somebody else will probably find it, but not you.
 `marks 0 · fama +1 · nefas -1`
+
+**Student gloss.** Choniates says that on the night before the fall everyone was busy burying valuables, and that afterwards the looters questioned owners about their hidden treasure, beating some, speaking gently to many and threatening all. Many were put to the rack to give up their money. The game never offers that as a choice.
 
 **Source note.** *Status: attested.*
 
@@ -195,6 +205,8 @@
 > He sells his claim for a promise of later payment, because a claim is worth little to a man the soldiers ignore. The warehouse is legally yours.
 `marks 0 · fama 0 · nefas 0 · prize: A Warehouse on the Golden Horn (a claim to be confirmed at the partition)`
 
+**Student gloss.** The merchant is invented; the conditions are real. Western merchants living in the city, especially Genoese, Venetians and Pisans, had fled to the crusaders after the fire of August 1203, and when the city fell the scramble for houses began.
+
 **Source note.** *Status: the merchant is invented; the conditions are attested.*
 
 - **The expulsion.** Andrea's note to the *Devastatio*: Western merchants resident in the city, especially Genoese, Venetians and Pisans, took refuge with the crusaders after the August 1203 fire.
@@ -224,6 +236,8 @@
 **D.** Take his purse.
 > He came to buy, and he leaves with nothing. Word goes round the dealers to avoid your street.
 `marks 200 · fama -2 · nefas +1`
+
+**Student gloss.** Choniates says some Greeks profited from the sack, buying up what the Latins were selling, even things taken from churches, and that country people bought refugees' belongings cheaply. It is one of the few places where he shows Greeks gaining from the disaster.
 
 **Source note.** *Status: attested.*
 
@@ -255,6 +269,8 @@
 > There are plenty, and the pickings are easier.
 `marks 75 · fama 0 · nefas 0`
 
+**Student gloss.** Villehardouin says that on the night of 12 April men near Boniface's quarters, fearing attack, set fire to the buildings between them and the Greeks, and that it burned all night and the next day. He reckoned that more houses burned in the city's three fires than stood in any three of the greatest cities of France. Choniates' own house was lost in the second fire.
+
 **Source note.** *Status: attested.*
 
 - **The night fire.** Villehardouin §247: on the night of 12 April some men near Boniface's quarters, afraid of attack, set fire to the buildings between them and the Greeks. It burned all that night and the next day, and more houses burned in the city's three fires than stood in any three of the greatest cities of France.
@@ -284,6 +300,8 @@
 **D.** Hide him in a crate, and swear to the ship's master that it holds glass.
 > The master doesn't ask twice. The saint sails for Venice packed in straw.
 `marks 0 · fama 0 · nefas +1 · prize: The Relics of St Simeon (shared by everyone on this path; fulfils the Venetian secret objective) · tags: relic`
+
+**Student gloss.** The story comes from a Venetian account of a relic theft: parishioners of San Simeone in Venice stole the saint's body from the church of St Mary Chalkoprateia, beside Hagia Sophia. The account makes the danger sound great, but probably only the crusade leaders could have caught the thieves.
 
 **Source note.** *Status: **P**. The *Translatio Symonensis* isn't in your sources file. This rests on the brief's reading of Perry.*
 

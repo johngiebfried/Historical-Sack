@@ -28,6 +28,8 @@
 > The clergy scatter, the patriarch escapes in the confusion, and the axe-bearers take the loss of their holy standards as the end of the matter. The cross is heavy with silver.
 `marks 100 · fama 0 · nefas +1`
 
+**Student gloss.** Choniates says that on the night the city fell, Laskaris was chosen emperor by lot and begged the people and the axe-bearing guard to fight, reminding the guard of their pay. They agreed to fight for wages, then fled when the Latins appeared in full armour at dawn. Clari says Laskaris crossed to Nicaea before daybreak; the seized processional cross is invented.
+
 **Source note.** *Status: attested; the processional cross is adapted.*
 
 - **The night.** Choniates (Mag. 314): after Mourtzouphlos fled, Doukas and Laskaris contested the throne in the Great Church. Laskaris, chosen by lot, refused the imperial insignia. Escorted by the patriarch to the Milion, he urged the people and the axe-bearing guard to resist, reminding the guard of their pay. They agreed to fight for wages, then fled when the Latin columns appeared in full armour early on 13 April.
@@ -58,6 +60,8 @@
 **D · Plunder.** Hack off whatever bronze and gilding you can carry from the statues.
 > The statues are too big to take, so you settle for a gilded fitting and a bronze paw. The rest will wait for someone with furnaces.
 `marks 150 · fama 0 · nefas 0`
+
+**Student gloss.** Clari describes the Hippodrome much as the scene does: a crossbow-shot and a half long, thirty or forty tiers of seats, and copper figures of people and animals that were said to have once moved by enchantment. The Latins melted the bronzes for coin later, around the end of 1205; Clari saw them still standing after the sack. The oratory is invented.
 
 **Source note.** *Status: attested; the oratory is adapted.*
 
@@ -91,6 +95,8 @@
 
 **GM note.** Agnes is a playable character (#10) and is never a prize. If the student playing Agnes holds this position, the scene is her own surrender. Read the prompt from inside the room, with the choices recast as whom she will trust: A means accepting a protector's custody, B means negotiating through Boniface, C means buying safety, and D means waiting it out. Keep the same rewards. The prize then becomes Agnes's alliance with Margaret, at the GM's discretion.
 
+**Student gloss.** Villehardouin says the Bucoleon surrendered to Boniface on condition that everyone inside be spared, and that two former empresses were found there, the sisters of the kings of France and Hungary. Boniface later married the widow of the emperor Isaac; Choniates calls her Maria, and says Boniface proclaimed her son Manuel emperor to win over the Greeks.
+
 **Source note.** *Status: attested.*
 
 - **The surrender.** Villehardouin §249: the Bucoleon surrendered to Boniface on condition that the lives of all inside be spared. In it were found many great ladies, among them the sister of the King of France and the sister of the King of Hungary, both of whom had been empresses.
@@ -121,6 +127,8 @@
 > It is small enough to hide in your fist and worth more than a county, if half the stories are true.
 `marks 0 · fama 0 · nefas +1 · prize: Manuel's Brooch (worth 500 marks if sold; worth a great deal more as a gift to the right candidate, at the GM's discretion) · tags: regalia`
 
+**Student gloss.** Clari describes Baldwin's coronation on 16 May: scarlet hose, jewelled shoes, a mantle heavy with precious stones, a cloak with eagles made of jewels, and at his neck a stone the emperor Manuel had bought for sixty-two thousand marks. So the regalia came through the sack intact, and breaking them up is counterfactual.
+
 **Source note.** *Status: attested.*
 
 - **The vestments.** Clari ch. 96: at Baldwin's coronation he wore scarlet samite hose, shoes set with stones, the imperial mantle laden with precious stones, and a cloak whose eagles were made of jewels. He was crowned, and a stone that Manuel had bought for sixty-two thousand marks was hung at his neck. Ch. 97 adds the sceptre and the golden apple.
@@ -150,6 +158,8 @@
 **D.** Stay with the chaplain, and guard the chapel until Boniface's men arrive.
 > Two parties of soldiers come to the door and turn back when they see you. When the marquis's men arrive, the chapel is as it was.
 `marks 0 · fama +3 · nefas -2`
+
+**Student gloss.** Clari lists the relics found in the palace's Holy Chapel: pieces of the True Cross, the lance, two nails, a phial of Christ's blood, the crown of thorns and more. In fact they stayed with the new Latin emperors, who later gave them away or pawned them; the crown of thorns was pawned and then redeemed by Louis IX of France. One thorn really did go west, sent home by Nivelon of Soissons.
 
 **Source note.** *Status: attested.*
 
@@ -182,6 +192,8 @@
 > You stand watch through the night beside a fortune and go to bed with nothing.
 `marks 0 · fama +1 · nefas 0`
 
+**Student gloss.** Villehardouin says there was so much treasure in the Bucoleon that it could not be counted, and that each lord set a guard over the treasure of his palace. Clari says the guards set over the booty stole from it. The guard in this scene is invented.
+
 **Source note.** *Status: the conditions are attested; the guard is invented.*
 
 - **The treasure.** Villehardouin §249: there was so much treasure in the Bucoleon that it could not be counted. §250: each lord set a guard over the treasure of his palace.
@@ -210,6 +222,8 @@
 **D.** Press the servants for where the emperor went.
 > They say he means to join his father-in-law, the old emperor Alexios, in Thrace. You carry the news to the barons, who are glad to have it.
 `marks 50 · fama +1 · nefas 0`
+
+**Student gloss.** Choniates says the emperor Mourtzouphlos put the empress Euphrosyne, wife of Alexios III, and her daughters aboard a small fishing boat and sailed away in the night, so they were gone before any Latin reached the palace. Villehardouin says he fled by the Golden Gate instead. Later Alexios III had him blinded, and the Latins captured him and threw him to his death in the city.
 
 **Source note.** *Status: the flight is attested; the quay scene is adapted.*
 
@@ -241,6 +255,8 @@
 **D.** Pry gold tesserae out of the walls.
 > It is gilded glass, nearly worthless once it is out of the wall. You have spoiled a wall that took an emperor's lifetime to make.
 `marks 25 · fama -1 · nefas 0`
+
+**Student gloss.** Clari says the Palace of the Lion's Mouth, as he calls the Bucoleon, held five hundred rooms, all joined to one another and worked in gold mosaic, and some thirty chapels.
 
 **Source note.** *Status: attested.*
 

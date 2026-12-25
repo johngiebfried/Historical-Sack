@@ -170,7 +170,7 @@ These follow the lessons in the siege handoff: whole runs, not just units, and c
 
 Each phase ends with something you can open and a test it must pass.
 
-**Where it stands:** phases 1 and 2 done and deployed; still open for phase 2, the check on a real phone. Phase 3 built: a simulated class of 30 runs end to end through the console in a browser (`npm run check:console`), with every number checked against arithmetic done in the test, and thirteen broken copies of the console are each caught. The sack order is typed or pasted from the siege's results screen until the siege can export it (§8, needs your OK).
+**Where it stands:** phases 1 and 2 done and deployed; still open for phase 2, the check on a real phone. Phase 3 built: a simulated class of 30 runs end to end through the console in a browser (`npm run check:console`), with every number checked against arithmetic done in the test, and fourteen broken copies of the console are each caught. The sack order is typed or pasted from the siege's results screen until the siege can export it (§8, needs your OK). The console and the student page keep working if the wifi drops mid-class: each page keeps the files it loaded. The phase 5 tool is built ahead of the map (`pin.html`): it calibrates a base image from eight landmarks, lets every stop, region and name be dragged into place, and writes the new map.json. A test map with a known geometry goes through it end to end (`npm run check:pin`), and the site then runs on the result unchanged. Phase 5 now waits only on the map itself and its rights.
 
 | Phase | Deliverable | Exit test |
 |---|---|---|
@@ -198,7 +198,7 @@ Each phase ends with something you can open and a test it must pass.
 
 5. **OK to add "Export sack order" to the siege.**
 6. **The map:** which file, its source, and permission to bundle it.
-7. **Student glosses:** shall I draft them for your review?
+7. **Student glosses:** drafted, one per scene, for your review (the `**Student gloss.**` line above each source note in `content/`). Each is paraphrased only from that scene's source note; nothing marked **M** went in, and invented parts are called invented. Students see them after each choice under "What the sources say". Edit freely; approval stays yours.
 8. **The map variant** (claiming any open place): off, as I propose, or on as an option.
 
 **Still open from the drafts:**

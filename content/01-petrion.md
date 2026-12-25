@@ -28,6 +28,8 @@
 > The defenders see their gate's protector in a Latin fist and lose heart. Your comrades cheer the trick. The priests in the host are less pleased with how you handled her, and you pry the silver frame loose before anyone asks for it.
 `marks 50 · fama +1 · nefas +1`
 
+**Student gloss.** The breach is real. Robert of Clari tells how Peter of Amiens's small band hacked through a walled-up postern under stones, pitch and Greek fire, and how Clari's brother Aleaumes, a cleric, crawled through first; the Greek historian Choniates remembered one giant knight routing thousands, and both writers make the moment bigger than life. The four ways through are the game's own.
+
 **Source note.** *Status: the breach is attested; the four ways through are adapted.*
 
 - **The breach.** Clari chs. 75–76: Peter of Amiens, with about ten knights and sixty sergeants, hacked through a walled-up false postern under bolts, stones, boiling pitch and Greek fire. Aleaumes of Clari, a cleric, crawled through while his brother Robert held his foot to stop him. He charged the crowd with his knife and they fled.
@@ -59,6 +61,8 @@
 **D · Plunder.** Go straight for the tents: the coffers, the plate, the jewels.
 > You are among the first into the pavilion, with its chests of plate and jewelry. You carry off what you can before your lords' men arrive to claim the rest.
 `marks 150 · fama 0 · nefas 0`
+
+**Student gloss.** The camp is real. Clari describes the emperor's scarlet tents on a hill, and the emperor riding halfway at Peter's men before turning back and fleeing, leaving tents, coffers and jewels behind. Clari gives the spoils to Peter of Bracieux, while Villehardouin has Count Baldwin sleeping in the scarlet tents that night; the chapel tent is invented.
 
 **Source note.** *Status: attested; the chapel tent is invented.*
 
@@ -93,6 +97,8 @@
 > No one disturbs the tombs while you watch. In the morning the monk gives you his blessing and a few coins from the alms box, and you leave with a story worth more than the coins.
 `marks 50 · fama +2 · nefas -2`
 
+**Student gloss.** The church of the Holy Apostles was real, and Clari thought it richer than Hagia Sophia, with Constantine, Helena and other emperors buried there. Choniates says the Latins broke open the imperial tombs by night, but later, after the sack itself. No source says what lay in Constantine's tomb, so the crown is invented.
+
 **Source note.** *Status: setting attested; the crown is invented.*
 
 - **The church.** Clari ch. 87: richer than Hagia Sophia; the bodies of apostles; the pillar of the Scourging; Constantine, Helena and other emperors buried there.
@@ -123,6 +129,8 @@
 > Three parties of looters come and go while you stand there. The monks give you a meal and a small purse, and they pray for you by name.
 `marks 50 · fama +2 · nefas -1`
 
+**Student gloss.** Clari saw the emperor Manuel's tomb in an abbey of the city, more richly made than any saint's, and beside it the marble slab on which Christ was believed to have been laid, marked with the Virgin's tears. Clari does not name the abbey, and what became of the stone is uncertain.
+
 **Source note.** *Status: setting attested; the abbey's identity needs checking.*
 
 - **The source.** Clari ch. 92: in an abbey of the city lay the emperor Manuel, more richly entombed than any saint, and there too was the marble table on which Christ was laid after the Deposition, with the Virgin's tears visible on it. Clari doesn't name the abbey.
@@ -151,6 +159,8 @@
 **D.** Leave him and the chest, and join the others stripping the main church.
 > The main church gives up its candlesticks and plate. Behind you the priest has gone back to sitting on his chest.
 `marks 150 · fama 0 · nefas +1`
+
+**Student gloss.** This comes from Gunther of Pairis. He tells how Abbot Martin threatened an old Greek priest in a church where valuables had been stored, and the priest gave him relics; Gunther calls it a sacred sacrilege, and says the priest became Martin's friend. Gunther wrote to prove the relics genuine and to excuse how they were taken.
 
 **Source note.** *Status: **P**, from Gunther, *Hystoria Constantinopolitana* ch. 19, which is not in the sources file. This reading follows your paper and the siege handoff.*
 
@@ -183,6 +193,8 @@
 > You have the silver. You don't look back at the gate.
 `marks 150 · fama -2 · nefas +2`
 
+**Student gloss.** Before the assault, Clari says, every man swore on relics to do no violence to any woman, not to lay hands on monk or priest, and not to break into church or monastery. Choniates says nuns and young women were not spared. The convent in this scene is invented; the oath and the charge are real.
+
 **Source note.** *Status: the convent is invented; the conditions are attested.*
 
 - **The oath.** Clari ch. 68: before the assault every man swore on relics to do no violence to any woman, on pain of death, and not to lay hands on monk, cleric or priest, nor break into church or monastery.
@@ -212,6 +224,8 @@
 **D.** Refuse the ring and keep your watch.
 > The guard shrugs and pockets it. You stand your watch to the end, and the pile you guarded is a little smaller in the morning anyway.
 `marks 0 · fama +1 · nefas 0`
+
+**Student gloss.** Booty was gathered in guarded churches to be shared out, though the sources disagree on how many: Clari names one abbey, Villehardouin three churches. Clari says the guards themselves stole gold jewels. Villehardouin says thieves were hanged, and that the Count of Saint-Pol hanged one of his own knights with his shield around his neck.
 
 **Source note.** *Status: attested; the scene is adapted.*
 
@@ -243,6 +257,8 @@
 **D.** Mark the place for the commissioners collecting the booty.
 > You tell the clerks where to look. They thank you without much interest.
 `marks 0 · fama +1 · nefas 0`
+
+**Student gloss.** Choniates says that on the night before the city fell every citizen was busy moving and burying valuables, and that afterwards owners were questioned about where their treasure was hidden. The cistern is invented.
 
 **Source note.** *Status: the conditions are attested; the hiding place is invented.*
 

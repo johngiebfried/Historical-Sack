@@ -55,6 +55,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 > It comes away in strips. The doors of the largest church in Christendom stand bare in places when the marquis arrives, and he wants to know who did it.
 `marks 200 · fama -1 · nefas +1`
 
+**Student gloss.** Clari says Boniface took Hagia Sophia along with the Bucoleon and the patriarch's houses. He describes every door, hinge and socket of the church as silver, with about a hundred great lamps hanging down. The night before, Laskaris had been chosen emperor by lot in this church.
+
 **Source note.** *Status: attested.*
 
 - **Who took the church.** Clari ch. 80: the marquis took the Palace of the Lion's Mouth, the Minster of St Sophia and the houses of the patriarch.
@@ -85,6 +87,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 > The sick pay you instead of the priests, because you leave them no choice.
 `marks 100 · fama -1 · nefas 0`
 
+**Student gloss.** Clari reports that every pillar of the church was said to heal some illness, and that a pipe by the great door drew sickness out of anyone who put it to their mouth. He tells these as the Greeks' claims, and the scene treats them as what the sick believed.
+
 **Source note.** *Status: attested as belief.*
 
 - **The marvels.** Clari ch. 85: every pillar of the church had some virtue of healing. One cured a man of disease of the reins when he rubbed himself against it, another disease of the side. By the great door hung a pipe that drew sickness out of anyone who put it to his mouth, and held fast the sickest longest.
@@ -113,6 +117,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 **D.** Guard it for the coming coronation.
 > A new emperor must be anointed at this altar, and you mean it to be there for him. When Baldwin kneels before it in May, the table is whole.
 `marks 0 · fama +3 · nefas -2`
+
+**Student gloss.** The sources clash: Choniates, reporting what he heard, says the gold altar table was broken up and shared among the looters, but Clari has Baldwin anointed before the altar on 16 May. The best evidence says the altar was probably not destroyed. Choniates also charges that the Latins set the church's chalices and patens on their tables as cups and dishes.
 
 **Source note.** *A: contested. B: contested. C: attested as charge. D: attested as outcome.*
 
@@ -147,6 +153,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 > He shrugs and goes looking for easier silver. The ciborium stands over the altar, for now.
 `marks 0 · fama +1 · nefas -1`
 
+**Student gloss.** Clari describes the silver canopy over the altar, built like a bell tower on silver pillars. It was not looted in the first frenzy: Choniates says the Latins pulled it down later, more than a year after the sack, for its tens of thousands of pounds of silver and gold.
+
 **Source note.** *A and B: counterfactual for April 1204. C and D: consistent with what happened.*
 
 - **The canopy.** Clari ch. 85: above the altar was a canopy made like a bell tower, of massive silver, on silver pillars.
@@ -176,6 +184,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 **D.** Load your own mule first, and leave before the commissioners count.
 > One mule, loaded with silver, goes out a side door before anyone has written anything down.
 `marks 350 · fama -2 · nefas +2`
+
+**Student gloss.** Choniates, who did not see it, says the Latins led mules into the sanctuary to carry off the silver from the railings, pulpit and gates, and that animals which slipped on the polished floor were stabbed where they fell. The stripping is attested; the slaughter may echo biblical images of the Temple defiled. It was most likely a methodical job in the weeks after the sack, under Boniface's control, rather than part of the frenzy.
 
 **Source note.** *The stripping: attested. The animals' slaughter: contested. The method, under orders, after the sack: P, from your paper.*
 
@@ -209,6 +219,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 > A few servants creep back over the following days and find their master's rooms as he left them.
 `marks 0 · fama +1 · nefas -1`
 
+**Student gloss.** Clari says Boniface took the patriarch's houses along with the church. The patriarch himself left the city on a donkey on 17 April. What the house held is invented.
+
 **Source note.** *Status: the setting is attested; the contents are invented.*
 
 - **Who held it.** Clari ch. 80: the marquis took the houses of the patriarch.
@@ -237,6 +249,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 **D.** While they quarrel at the doors, slip into the sanctuary for the plate.
 > Nobody is watching the altar while everyone is watching the doors.
 `marks 250 · fama -1 · nefas +2`
+
+**Student gloss.** This dispute came after the sack, not during it. The crusaders had agreed that if the emperor was a Frank, the patriarch would be a Venetian; the Venetians took over Hagia Sophia, the Frankish clergy appealed to the pope, and a Venetian, Thomas, became patriarch.
 
 **Source note.** *Status: attested. Not part of the three days.*
 
@@ -268,6 +282,8 @@ The debrief can then put a simple question to the class: *Did what you did here 
 **D.** Take only the small oil lamps, not the great silver frame.
 > A sack of little brass and silver lamps, and the great frame left hanging.
 `marks 50 · fama 0 · nefas 0`
+
+**Student gloss.** Clari counts about a hundred great chandeliers hanging down the church, each on a silver chain as thick as a man's arm, each holding twenty-five or more lamps, and each worth at least two hundred marks of silver.
 
 **Source note.** *Status: attested.*
 
