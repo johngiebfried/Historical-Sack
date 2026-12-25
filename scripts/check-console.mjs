@@ -152,6 +152,15 @@ eq(await page.locator('.gm-count .tally').innerText(), '30', 'class count after 
 const famaSet = students.slice(5, 13)
 famaSet.forEach((s, i) => { s.fama = i < 2 ? 7 : Math.floor(rand() * 12) - 2 })
 for (const s of famaSet) await page.getByLabel(`Fama of ${s.name}`, { exact: true }).fill(String(s.fama))
+// Fama for two more pasted as from a spreadsheet, with a stranger in the list.
+students[20].fama = 9; students[21].fama = -1
+ok(await page.locator('.paste-class').evaluate((d) => d.open), 'the paste panel stays open once the class has students')
+await page.locator('#paste-class').fill([`${students[20].name}\t9`, `${students[21].name}, -1`, 'Nobody Atall of Nowhere\t4'].join('\n'))
+await page.getByRole('button', { name: 'Read the list' }).click()
+eq((await page.locator('.paste-class [role=status]').innerText()).replace(/\s+/g, ' ').trim(), '2 read: 0 added, 2 updated.', 'pasted class list: two updated')
+ok((await page.locator('.paste-class .warn').innerText()).includes('Nobody Atall of Nowhere'), 'pasted class list: the stranger is reported')
+eq(await page.locator('#paste-class').inputValue(), 'Nobody Atall of Nowhere\t4', 'pasted class list: the unread line stays in the box')
+eq([await page.getByLabel(`Fama of ${students[20].name}`, { exact: true }).inputValue(), await page.getByLabel(`Fama of ${students[21].name}`, { exact: true }).inputValue()], ['9', '-1'], 'pasted fama in the table')
 // Three entered the city (entered 3rd, 1st, 2nd), two reached the walls, one shipwrecked with high fama.
 const setTier = async (s, tier, rank) => {
   s.tier = tier; s.rank = rank
@@ -389,6 +398,14 @@ const owed = 100 * classSize
 
 // Step 5: the reveal.
 await tab(page, 'The sack')
+eq(await page.locator('.quality.turned').count(), 0, 'the quality cards start face down')
+await page.keyboard.press('ArrowRight')
+eq(await page.locator('.quality.turned').count(), 1, 'the right arrow turns one card')
+await page.keyboard.press('PageDown')
+eq(await page.locator('.quality.turned').count(), 2, 'a clicker (Page Down) turns the next')
+await page.keyboard.press('ArrowLeft')
+eq(await page.locator('.quality.turned').count(), 1, 'the left arrow turns it back')
+await page.getByRole('button', { name: 'Turn all four' }).click()
 const cards = await page.locator('.quality').evaluateAll((ls) => ls.map((l) => [l.querySelector('.quality-name').innerText, l.querySelector('.quality-band').innerText]))
 eq(cards.map(([q, b]) => [q.toLowerCase(), b.toLowerCase()]), Object.keys(counts).map((q) => [q.toLowerCase(), bandOf((counts[q] / classSize) * 100)]), 'quality bands')
 await page.getByLabel('Show the counts').check()

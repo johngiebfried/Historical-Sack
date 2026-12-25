@@ -1,6 +1,6 @@
 /** Who is in the class, their fama now, and how far each got in the siege. */
-import { useMemo } from 'react'
-import { TIERS, addStudent, removeStudent, updateStudent, setMode } from '../../core/index.js'
+import { useMemo, useState } from 'react'
+import { TIERS, addStudent, removeStudent, updateStudent, setMode, parseClassList, applyClassList } from '../../core/index.js'
 import { roster, factionOf, studentName } from '../store.js'
 
 const FACTION_ORDER = ['Imperial', 'Venetian', 'N. French', 'Clerical', 'Indeterminate']
@@ -19,6 +19,16 @@ export default function ClassScreen({ session, update }) {
     return m
   }, [session.students])
   const n = session.students.length
+  const [paste, setPaste] = useState('')
+  const [openAtFirst] = useState(!n) // open for an empty class; after that the panel stays as the instructor leaves it
+  const [pasted, setPasted] = useState(null)
+  const readList = () => {
+    const r = parseClassList(paste, roster)
+    const a = applyClassList(session, r.entries, roster)
+    update(() => a.session)
+    setPasted({ ...r, added: a.added, updated: a.updated })
+    setPaste([...r.ambiguous, ...r.unmatched].join('\n'))
+  }
 
   const toggle = (id) => {
     const players = byCharacter.get(id) ?? []
@@ -61,6 +71,24 @@ export default function ClassScreen({ session, update }) {
             : `Every place can be taken ${Math.max(1, Math.ceil(n / 30))} times; position 1 fills that many times before position 2.`}
         </span>
       </div>
+
+      <details className="gm-panel paste-class" open={openAtFirst}>
+        <summary className="display">Paste the class from a spreadsheet</summary>
+        <p>One student per line: the character&rsquo;s name (or the distinctive part, or the character number), then fama, and if you like how far they got in the siege: <i>entered 2</i>, <i>walls 1</i>, <i>shipwrecked</i>. Columns copied from a spreadsheet work as they are. A character named twice gets a second player. No one already ticked is removed.</p>
+        <label className="sr-only" htmlFor="paste-class">Class list, one student per line</label>
+        <textarea id="paste-class" rows={6} value={paste} onChange={(e) => { setPaste(e.target.value); setPasted(null) }} spellCheck="false"
+                  placeholder={'Boniface of Montferrat\t10\tentered 2\nRobert of Clari, 3, walls 1\nHugh of Saint-Pol 6\nDandolo 9'} />
+        <div className="gm-toolbar">
+          <button type="button" className="quill-button" disabled={!paste.trim()} onClick={readList}>Read the list</button>
+          {pasted && (
+            <span className="meta" role="status">
+              <span className="tally">{pasted.entries.length}</span> read: <span className="tally">{pasted.added}</span> added, <span className="tally">{pasted.updated}</span> updated.
+            </span>
+          )}
+        </div>
+        {pasted?.ambiguous.length > 0 && <p className="warn">Could be more than one character (give the full name): {pasted.ambiguous.join('; ')}</p>}
+        {pasted?.unmatched.length > 0 && <p className="warn">Not on the roster: {pasted.unmatched.join('; ')}</p>}
+      </details>
 
       <div className="roster">
         {FACTION_ORDER.map((faction) => (

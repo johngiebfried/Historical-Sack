@@ -8,6 +8,7 @@ import { claimingOf, nextToClaim, claimFor, refuseFor, undoClaim, nextPosition, 
 import { REGIONS, regionNames, character, factionOf, studentName, placeOf } from '../store.js'
 import ConsoleMap from '../ConsoleMap.jsx'
 import { claimsOverlay } from '../overlays.js'
+import FullScreen from '../FullScreen.jsx'
 
 const KEYS = { p: 'P', b: 'B', g: 'G', s: 'S', h: 'H' }
 
@@ -72,6 +73,7 @@ export default function ClaimScreen({ session, update, go }) {
           <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>The map</button>
           <button type="button" aria-pressed={view === 'codes'} onClick={() => setView('codes')}>All join codes</button>
         </div>
+        <div className="claim-full"><FullScreen /></div>
       </div>
 
       <aside className="claim-rail">
@@ -113,7 +115,7 @@ export default function ClaimScreen({ session, update, go }) {
               <button type="button" className="quill-button" onClick={doRefuse} aria-keyshortcuts="r">Refuses to sack</button>
               <button type="button" className="quill-button" onClick={doUndo} disabled={!session.claimLog.length} aria-keyshortcuts="u">Undo last</button>
             </div>
-            <p className="meta keys">Keys: P B G S H claim a region &middot; 7 St Simeon &middot; R refuses &middot; U undo</p>
+            <p className="meta keys">Keys: P B G S H claim a region &middot; 7 St Simeon &middot; R refuses &middot; U undo &middot; F full screen</p>
           </div>
         ) : (
           <div className="now vellum ink-frame">

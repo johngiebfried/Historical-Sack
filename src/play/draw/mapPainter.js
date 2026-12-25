@@ -55,7 +55,7 @@ export function createPainter(map, regionNames) {
     if (x > geo.landWall.x + 0.6 && inside(geo.peninsula, x, z)) houses.push([x, z, r()])
   }
 
-  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true, tint = 0.07, hover = null, overlay = null }) {
+  return function paint(ctx, { W, H, view, region, route, done, walker, t, banner = true, tint = 0.07, hover = null, overlay = null, underlay = null }) {
     const scale = Math.min(W, H * 1.35) / view.span
     const X = (x) => W / 2 + (x - view.cx) * scale
     const Y = (z) => H / 2 + (z - view.cz) * scale
@@ -156,6 +156,8 @@ export function createPainter(map, regionNames) {
     for (const p of map.places) {
       if (p.glyphAt) glyphs[p.glyph]?.(p.glyphAt[0], p.glyphAt[1], p.size ?? 1, p.wash)
     }
+    // What the page draws under the names (the class's sack on the reveal), so the names stay legible over it.
+    underlay?.({ ctx, X, Y, scale, label, big, t })
     for (const w of map.waters) label(w.name, w.at[0], w.at[1], { size: big + (w.name.includes('Marmara') ? 2 : 0), italic: true, color: '#1e3b45' })
     for (const l of map.lands) label(l.name, l.at[0], l.at[1], { size: big - 1, italic: true })
     // A place named like a region whose own label is showing is not named twice.

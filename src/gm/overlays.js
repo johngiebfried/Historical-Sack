@@ -33,15 +33,18 @@ function roundel(ctx, cx, cy, r, fill, text, { ring = INK, textColour = INK } = 
  * `items` are [{ x, y }] in canvas pixels; returns [{ bx, by }].
  */
 export function relax(items, minD, iterations = 90) {
+  // Items may carry their own radius (r); then two keep apart by the sum of theirs and a small gap.
+  const need = (i, j) => (items[i].r != null ? items[i].r + items[j].r + 3 : minD)
   const b = items.map((it) => ({ bx: it.x, by: it.y }))
   for (let k = 0; k < iterations; k++) {
     for (let i = 0; i < b.length; i++) {
       for (let j = i + 1; j < b.length; j++) {
         let dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by
         let d = Math.hypot(dx, dy)
-        if (d >= minD) continue
+        const want = need(i, j)
+        if (d >= want) continue
         if (d < 0.01) { const a = (i * 2.399 + j) % (Math.PI * 2); dx = Math.cos(a); dy = Math.sin(a); d = 1 }
-        const push = (minD - d) / 2
+        const push = (want - d) / 2
         b[i].bx -= (dx / d) * push; b[i].by -= (dy / d) * push
         b[j].bx += (dx / d) * push; b[j].by += (dy / d) * push
       }
@@ -150,11 +153,19 @@ export function revealOverlay({ routes, scenes, smoke, show = { routes: true, ma
     }
     if (show.marks) {
       const most = Math.max(1, ...Object.values(scenes).map((s) => s.visits))
-      for (const [id, s] of Object.entries(scenes)) {
+      const marks = Object.entries(scenes).filter(([id, s]) => map.stops[id] && s.visits).map(([id, s]) => {
         const p = map.stops[id]
-        if (!p || !s.visits) continue
-        const cx = X(p.x), cy = Y(p.z)
-        const r = Math.max(6, Math.min(scale * 1.8, 6 + Math.sqrt(s.visits / most) * scale * 1.2))
+        return { id, s, x: X(p.x), y: Y(p.z), r: Math.max(6, Math.min(scale * 1.6, 6 + Math.sqrt(s.visits / most) * scale * 1.1)) }
+      })
+      // Marks that would sit on each other fan out, with a line back to their spot.
+      const fanned = relax(marks, 0)
+      marks.forEach((m, i) => {
+        if (Math.hypot(fanned[i].bx - m.x, fanned[i].by - m.y) < m.r * 0.6) return
+        ctx.strokeStyle = 'rgba(43,33,24,0.55)'; ctx.lineWidth = 1
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(fanned[i].bx, fanned[i].by); ctx.stroke()
+      })
+      for (const [i, { s, r }] of marks.entries()) {
+        const cx = fanned[i].bx, cy = fanned[i].by
         const q = Object.entries(s.qualities ?? {}).filter(([, n]) => n > 0)
         const total = q.reduce((a, [, n]) => a + n, 0)
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(247,238,217,0.92)'; ctx.fill()

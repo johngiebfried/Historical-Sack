@@ -7,5 +7,6 @@ export { newClaiming, claim, refuse, nextPosition, allFull } from './claims.js'
 export { qualityTally, venice, endgameBlock, endgameNefas, notableDeeds, band, BANDS } from './tally.js'
 export {
   TIERS, SESSION_VERSION, newSession, addStudent, removeStudent, updateStudent, setMode, sackOrder, resetOrder, moveInOrder, parseOrder, applyOrder,
+  parseClassList, applyClassList,
   claimingOf, nextToClaim, claimFor, refuseFor, undoClaim, assignmentOf, addCodes, removeCode, resultsOf, progressOf, readSession,
 } from './session.js'

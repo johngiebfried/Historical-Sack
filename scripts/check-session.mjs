@@ -67,6 +67,22 @@ t.eq(S.parseOrder('12', q, roster).unmatched, ['12'], 'a character number not in
 t.eq(S.applyOrder(q, parsed.order).order, parsed.order, 'a parsed order applies')
 t.eq(S.applyOrder(q, ['c01']), q, 'an order that leaves students out is refused')
 
+// A class list pasted from a spreadsheet, or typed.
+const listText = ['Name\tFama\tSiege', 'Boniface of Montferrat\t12\tentered 2', 'Robert of Clari, -3, walls 1', '1. Hugh of Saint-Pol 7',
+  'Dandolo +4 shipwrecked', '14 6', 'Baldwin 3', 'Nobody Atall 5', 'Robert of Clari 2', 'Geoffrey of Villehardouin'].join('\n')
+const list = S.parseClassList(listText, roster)
+t.eq(list.entries.map((e) => [e.characterId, e.fama, e.tier, e.rank]), [[1, 12, 'inside', 2], [5, -3, 'walls', 1], [9, 7, null, null], [2, 4, 'shipwrecked', null], [14, 6, null, null], [5, 2, null, null], [roster.find((c) => /Villehardouin/.test(c.name)).id, null, null, null]],
+  'a class list: tabs, commas, plain words, numbering, signs, tiers, a character number, a name alone')
+t.eq([list.unmatched, list.ambiguous], [['Nobody Atall 5'], ['Baldwin 3']], 'a class list reports a stranger and a name that fits two characters')
+const applied = S.applyClassList(S.newSession(), list.entries, roster)
+t.eq(applied.session.students.map((x) => [x.id, x.fama, x.tier, x.rank]), [['c01', 12, 'inside', 2], ['c05', -3, 'walls', 1], ['c09', 7, 'fama', null], ['c02', 4, 'shipwrecked', null], ['c14', 6, 'fama', null], ['c05-2', 2, 'fama', null], [`c${String(list.entries[6].characterId).padStart(2, '0')}`, roster.find((c) => c.id === list.entries[6].characterId).fama ?? 0, 'fama', null]],
+  'a class list applied: everyone added, a character named twice is a second player, a name alone keeps roster fama')
+t.eq(applied.session.order.slice(0, 2), ['c05', 'c01'].reverse(), 'a class list applied: the order follows (entered first, then the walls)')
+const twice = S.applyClassList(applied.session, list.entries, roster)
+t.eq([twice.added, twice.session.students.length], [0, applied.session.students.length], 'pasting the same list again adds no one')
+const changed = S.applyClassList(applied.session, S.parseClassList('Boniface of Montferrat 3', roster).entries, roster)
+t.eq([changed.added, changed.updated, changed.session.students.find((x) => x.id === 'c01').fama, changed.session.students.find((x) => x.id === 'c01').tier], [0, 1, 3, 'inside'], 'a later list corrects fama and leaves the tier alone when it gives none')
+
 /* -------------------------------------------------------------- claiming */
 let c = S.newSession()
 for (let id = 1; id <= 34; id++) c = S.addStudent(c, id, roster)

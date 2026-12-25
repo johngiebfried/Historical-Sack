@@ -4,12 +4,13 @@
  * name), the silver against what Venice is owed, and then the class's sack
  * drawn on the city. Nefas is never shown here.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { qualityTally, venice, notableDeeds, resultsOf, progressOf, QUALITIES } from '../../core/index.js'
 import { content, roster, REGIONS, regionNames, QUALITY_COLOURS, factionOf } from '../store.js'
 import ConsoleMap from '../ConsoleMap.jsx'
 import { revealOverlay } from '../overlays.js'
 import { aggregate } from '../derive.js'
+import FullScreen from '../FullScreen.jsx'
 
 /* What each quality means in the city, for the narration. The band words are the IM's. */
 const MEANING = {
@@ -53,6 +54,7 @@ export default function RevealScreen({ session }) {
   const [step, setStep] = useState(0)
   const [deed, setDeed] = useState(0)
   const [numbers, setNumbers] = useState(false)
+  const [turned, setTurned] = useState(0)
   const { results } = useMemo(() => resultsOf(session, content, roster), [session])
   const progress = progressOf(session)
   const classSize = session.students.length
@@ -66,6 +68,28 @@ export default function RevealScreen({ session }) {
   const key = STEPS[step]
   const missing = progress.missing.length + progress.unclaimed.length
 
+  // One press moves the narration on: the next card, the next deed, then the next step. A presentation clicker sends the same keys.
+  const forward = () => {
+    if (key === 'qualities' && turned < tally.length) setTurned(turned + 1)
+    else if (key === 'deeds' && deed < deeds.length - 1) setDeed(deed + 1)
+    else if (step < STEPS.length - 1) setStep(step + 1)
+  }
+  const back = () => {
+    if (key === 'deeds' && deed > 0) setDeed(deed - 1)
+    else if (key === 'qualities' && turned > 0) setTurned(turned - 1)
+    else if (step > 0) setStep(step - 1)
+  }
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest?.('input, textarea, select, button') && (e.key === ' ' || e.key === 'Enter')) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); forward() }
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   return (
     <section className="gm-screen reveal">
       <nav className="reveal-steps" aria-label="The narration">
@@ -75,23 +99,32 @@ export default function RevealScreen({ session }) {
           </button>
         ))}
         {missing > 0 && <span className="meta warn-inline">{results.length} of {classSize - progress.refused} codes in</span>}
+        <span className="reveal-tools"><span className="meta">&rarr; or a clicker moves on</span><FullScreen /></span>
       </nav>
 
       {key === 'qualities' && (
         <div className="reveal-body">
           <h2 className="display reveal-title">The sack of Constantinople</h2>
           <div className="qualities">
-            {tally.map((q) => (
-              <div key={q.quality} className="quality vellum ink-frame" style={{ borderTopColor: QUALITY_COLOURS[q.quality] }}>
+            {tally.map((q, i) => (i < turned ? (
+              <div key={q.quality} className="quality vellum ink-frame turned" style={{ borderTopColor: QUALITY_COLOURS[q.quality] }}>
                 <span className="display quality-name" style={{ color: QUALITY_COLOURS[q.quality] }}>{q.quality}</span>
                 <span className="display quality-band">{q.label}</span>
                 <span className="quality-meaning">{MEANING[q.quality]}.</span>
                 <span className="quality-say">{SAY[q.label](q.quality)}</span>
                 {numbers && <span className="meta tally">{q.count} of {classSize} ({Math.round(q.pct)}%)</span>}
               </div>
-            ))}
+            ) : (
+              <button key={q.quality} type="button" className="quality quality-hidden ink-frame" style={{ borderTopColor: QUALITY_COLOURS[q.quality] }} onClick={() => setTurned(i + 1)} aria-label={`Turn the ${q.quality} card`}>
+                <span className="display quality-name" style={{ color: QUALITY_COLOURS[q.quality] }}>{q.quality}</span>
+                <span className="quality-seal" style={{ background: QUALITY_COLOURS[q.quality] }} aria-hidden="true" />
+              </button>
+            )))}
           </div>
-          <label className="gm-check"><input type="checkbox" checked={numbers} onChange={(e) => setNumbers(e.target.checked)} /> Show the counts (the IM speaks in bands)</label>
+          <div className="gm-toolbar center">
+            {turned < tally.length && <button type="button" className="quill-button" onClick={() => setTurned(tally.length)}>Turn all four</button>}
+            <label className="gm-check"><input type="checkbox" checked={numbers} onChange={(e) => setNumbers(e.target.checked)} /> Show the counts (the IM speaks in bands)</label>
+          </div>
         </div>
       )}
 
@@ -141,14 +174,18 @@ export default function RevealScreen({ session }) {
 
       {key === 'city' && (
         <div className="reveal-city">
-          <ConsoleMap overlay={overlay} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
+          <ConsoleMap underlay={overlay} tint={tint} label={`The class's sack: ${results.length} routes through the city`} />
           <div className="reveal-legend vellum ink-frame">
             <span className="rubric">The city after</span>
             {QUALITIES.map((q) => <span key={q}><span className="swatch" style={{ background: QUALITY_COLOURS[q] }} aria-hidden="true" />{q}</span>)}
             <span><span className="swatch round" style={{ background: '#c9a227' }} aria-hidden="true" />A prize taken</span>
-            <span className="meta">Each mark is a place; its size, how many came; its ring, what they did. Smoke rises where violence and sacrilege ran highest.</span>
+            <span className="meta">Each mark is a place; its size, how many came; its ring, what they did. Smoke rises where violence and sacrilege were the larger share of what was done.</span>
             <ul className="region-summary">
-              {REGIONS.map((r) => <li key={r}><span className="display">{regionNames[r]}</span> <span className="meta">{agg.smoke[r] >= 0.5 ? 'burned and broken' : agg.smoke[r] >= 0.25 ? 'scarred' : results.some((x) => x.region === r) ? 'stripped, but standing' : 'untouched'}</span></li>)}
+              {REGIONS.map((r) => {
+                const came = results.filter((x) => x.region === r).length
+                const word = !came ? 'untouched' : agg.smoke[r] >= 0.6 ? 'ravaged' : agg.smoke[r] >= 0.35 ? 'scarred' : 'stripped, but standing'
+                return <li key={r}><span className="display">{regionNames[r]}</span> <span className="meta">{word}{came ? <>; <span className="tally">{came}</span> came</> : null}</span></li>
+              })}
             </ul>
           </div>
         </div>

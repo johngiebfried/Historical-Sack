@@ -10,13 +10,13 @@ import { map, regionNames } from './store.js'
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const CITY = { cx: 1.5, cz: 1.5, span: 70 }
 
-export default function ConsoleMap({ overlay, tint = 0.1, onRegion, canPick, label, view = CITY }) {
+export default function ConsoleMap({ overlay, underlay, tint = 0.1, onRegion, canPick, label, view = CITY }) {
   const canvasRef = useRef(null)
   const [hover, setHover] = useState(null)
   const props = useRef({})
   const size = useRef({ W: 0, H: 0 })
   useLayoutEffect(() => {
-    props.current = { overlay, tint, hover: canPick ? hover : null, view, dirty: true }
+    props.current = { overlay, underlay, tint, hover: canPick ? hover : null, view, dirty: true }
   })
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function ConsoleMap({ overlay, tint = 0.1, onRegion, canPick, lab
       const { W, H } = size.current
       ctx.setTransform(clock.dpr, 0, 0, clock.dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      paint(ctx, { W, H, view: p.view, region: null, hover: p.hover, tint: p.tint, overlay: p.overlay, t: reducedMotion() ? 0 : now / 1000 })
+      paint(ctx, { W, H, view: p.view, region: null, hover: p.hover, tint: p.tint, overlay: p.overlay, underlay: p.underlay, t: reducedMotion() ? 0 : now / 1000 })
     }
     const resize = () => {
       const r = canvas.getBoundingClientRect()

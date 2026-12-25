@@ -157,6 +157,100 @@ export function parseOrder(text, session, roster) {
   return { order: [...order, ...missing], matched: order.length, unmatched, ambiguous, missing }
 }
 
+/* A tier written beside a name in a pasted class list: "entered 2", "walls 1", "shipwrecked". */
+const TIER_WORDS = [
+  { tier: 'inside', re: /\b(?:entered|inside|in the city|city)\D{0,10}?(\d{1,2})\b/ },
+  { tier: 'walls', re: /\b(?:walls?|on the walls)\D{0,10}?(\d{1,2})\b/ },
+  { tier: 'shipwrecked', re: /\bship ?wreck(?:ed)?\b/ },
+]
+const HEADER = /^(?:name|character|student|player)s?\b/
+
+/**
+ * Read a class list pasted from a spreadsheet or typed: one student per line,
+ * a name (or the distinctive part of one, or a character number), then fama,
+ * and optionally how far they got in the siege ("entered 2", "walls 1",
+ * "shipwrecked"). Cells may be split by tabs, commas or semicolons, or the
+ * line may be plain words. A character named twice is a second player.
+ * Returns the entries read, and the lines it could not read.
+ */
+export function parseClassList(text, roster) {
+  const pool = roster.map((c) => ({ id: c.id, name: simplify(c.name) }))
+  const entries = []
+  const unmatched = []
+  const ambiguous = []
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) continue
+    const cells = line.split(/\t|[,;|]/).map((c) => c.trim()).filter(Boolean)
+    let nameCell, rest
+    if (cells.length > 1) {
+      const i = cells.findIndex((c) => /[a-z]/i.test(c) && !TIER_WORDS.some((t) => t.re.test(simplify(c))))
+      const j = i >= 0 ? i : cells.findIndex((c) => /^\d{1,2}$/.test(c))
+      nameCell = j >= 0 ? cells[j] : ''
+      rest = cells.filter((_, k) => k !== j).join(' ')
+    } else {
+      // Plain words: the name runs until the first number or tier word; what follows is fama and tier.
+      const toks = line.split(/\s+/)
+      if (toks.length > 1 && /^\d+[.)]$/.test(toks[0])) toks.shift() // "1." numbering
+      let k = 0
+      while (k < toks.length && !/^[+-]?\d/.test(toks[k]) && !/^(?:entered|inside|city|walls?|ship)/i.test(toks[k])) k++
+      if (k === 0) k = 1 // a character number first
+      nameCell = toks.slice(0, k).join(' ')
+      rest = toks.slice(k).join(' ')
+    }
+    const name = simplify(nameCell).replace(/^\d+\s+(?=[a-z])/, '')
+    if (!name || HEADER.test(name)) continue
+    let id = null
+    if (/^\d{1,2}$/.test(name)) id = pool.find((p) => p.id === Number(name))?.id ?? null
+    else {
+      const full = pool.filter((p) => ` ${name} `.includes(` ${p.name} `))
+      const part = name.length >= 4 ? pool.filter((p) => ` ${p.name} `.includes(` ${name} `)) : []
+      if (full.length) id = full.sort((a, b) => b.name.length - a.name.length)[0].id
+      else if (part.length === 1) id = part[0].id
+      else if (part.length > 1) { ambiguous.push(line); continue }
+    }
+    if (id === null) { unmatched.push(line); continue }
+    let restPlain = rest.toLowerCase()
+    let tier = null
+    let rank = null
+    for (const t of TIER_WORDS) {
+      const m = restPlain.match(t.re)
+      if (m) { tier = t.tier; rank = m[1] ? Number(m[1]) : null; restPlain = restPlain.replace(m[0], ' '); break }
+    }
+    const f = restPlain.match(/(?:^|[^\w-])([+-]?\d{1,3})(?![\w])/)
+    entries.push({ characterId: id, fama: f ? Number(f[1]) : null, tier, rank, line })
+  }
+  return { entries, unmatched, ambiguous }
+}
+
+/**
+ * Put a parsed class list into the session: add whoever is not yet in it (a
+ * character named twice becomes a second player) and set fama and tier where
+ * the list gives them. No one is removed.
+ */
+export function applyClassList(session, entries, roster) {
+  let next = session
+  const seen = {}
+  let added = 0
+  let updated = 0
+  for (const e of entries) {
+    const n = (seen[e.characterId] = (seen[e.characterId] ?? 0) + 1)
+    let players = next.students.filter((s) => s.characterId === e.characterId)
+    if (players.length < n) {
+      next = addStudent(next, e.characterId, roster)
+      players = next.students.filter((s) => s.characterId === e.characterId)
+      added++
+    }
+    const st = players[n - 1]
+    if (!st) continue
+    const patch = {}
+    if (e.fama !== null) patch.fama = e.fama
+    if (e.tier) { patch.tier = e.tier; patch.rank = e.rank ?? null }
+    if (Object.keys(patch).length) { next = updateStudent(next, st.id, patch); updated++ }
+  }
+  return { session: next, added, updated }
+}
+
 export function applyOrder(session, order) {
   if (session.claimLog.length) return session
   const ids = new Set(session.students.map((s) => s.id))
