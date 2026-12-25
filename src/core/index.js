@@ -4,4 +4,8 @@ export { newRun, pick, isDone, currentId, choices, totals } from './run.js'
 export { checkChar, ALPHABET } from './checkchar.js'
 export { encodeJoin, encodeResult, decodeJoin, decodeResult, normalize } from './codes.js'
 export { newClaiming, claim, refuse, nextPosition, allFull } from './claims.js'
-export { qualityTally, venice, endgameBlock, notableDeeds, band, BANDS } from './tally.js'
+export { qualityTally, venice, endgameBlock, endgameNefas, notableDeeds, band, BANDS } from './tally.js'
+export {
+  TIERS, SESSION_VERSION, newSession, addStudent, removeStudent, updateStudent, setMode, sackOrder, resetOrder, moveInOrder, parseOrder, applyOrder,
+  claimingOf, nextToClaim, claimFor, refuseFor, undoClaim, assignmentOf, addCodes, removeCode, resultsOf, progressOf, readSession,
+} from './session.js'

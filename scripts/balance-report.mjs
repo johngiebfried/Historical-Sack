@@ -44,7 +44,7 @@ lines.push(`  - For comparison, the IM's own design (nefas only in the unique sc
 lines.push(`  - The live module as a whole gives about +69.`)
 lines.push(`- **Fama:** about **${at30.famaPerStudent >= 0 ? '+' : ''}${at30.famaPerStudent.toFixed(1)}** per student from the sack.`, '')
 lines.push('## Nefas and class size', '')
-lines.push('The IM subtracts the class total from the endgame score, so the same behaviour costs a class of 60 five times what it costs a class of 12. The last column shows the alternative proposed in docs/RULINGS.md: nefas per ten students, which does not grow with the class.', '')
+lines.push('The IM subtracts the class total from the endgame score, so the same behaviour costs a class of 60 five times what it costs a class of 12. The last column is what the endgame now uses (John, December 2026): nefas per ten students, which does not grow with the class.', '')
 lines.push('| Students | Class total (IM rule) | Per ten students (proposed) |', '|---|---|---|')
 for (const x of f.filter((y) => y.turnIn === 0.4)) lines.push(`| ${x.classSize} | ${x.nefasPerClass >= 0 ? '+' : ''}${x.nefasPerClass.toFixed(1)} | ${x.nefasPerStudent >= 0 ? '+' : ''}${(x.nefasPerStudent * 10).toFixed(1)} |`)
 lines.push('')

@@ -56,6 +56,16 @@ export function venice(results, classSize) {
   }
 }
 
+/**
+ * The nefas the Endgame Calculator subtracts: the class total per ten students,
+ * rounded, never below 0. Class size counts every student in the sack,
+ * refusers included, as the quality percentages do.
+ */
+export function endgameNefas(nefasTotal, classSize) {
+  if (!classSize) return 0
+  return Math.max(0, Math.round((nefasTotal * 10) / classSize))
+}
+
 const VOTES = /\+(\d+) votes? (in the imperial election|on [^;)]*)/
 
 /** What the Endgame Calculator and the Phase Four committees need. Holders are named here: this is the instructor's sheet. */
@@ -72,8 +82,9 @@ export function endgameBlock(content, results, roster, classSize) {
     .filter(Boolean)
   return {
     nefasTotal,
-    // IM endgame table: subtract the total nefas, but add nothing if it is negative.
-    endgameNefas: Math.max(0, nefasTotal),
+    // John, December 2026: nefas per ten students, so the same conduct costs a class of 60 what it costs a class of 12.
+    // The IM's floor still holds: a merciful class subtracts nothing, and never gains.
+    endgameNefas: endgameNefas(nefasTotal, classSize),
     venice: venice(results, classSize),
     empress: items.filter((it) => it.name.startsWith('Empress Margaret')).map((it) => it.holder),
     patriarchTaken: picked('B-Q3', 'B').map((r) => name(r.characterId)),

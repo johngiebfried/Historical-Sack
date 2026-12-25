@@ -9,7 +9,7 @@ import { core, readJSON, suite } from './lib/env.mjs'
 const t = suite('check-tally')
 const { makeContent } = await core('content.js')
 const { encodeResult, decodeResult } = await core('codes.js')
-const { qualityTally, venice, endgameBlock, band, notableDeeds } = await core('tally.js')
+const { qualityTally, venice, endgameBlock, endgameNefas, band, notableDeeds } = await core('tally.js')
 const data = readJSON('src/data/sack.json')
 const content = makeContent(data)
 const roster = readJSON('src/data/roster.json')
@@ -49,7 +49,12 @@ const nefasByHand = students.reduce((sum, s) => {
 }, 0)
 const e = endgameBlock(content, decoded, roster, classSize)
 t.eq(e.nefasTotal, nefasByHand, 'nefas total')
-t.eq(e.endgameNefas, Math.max(0, nefasByHand), 'endgame nefas')
+t.eq(e.endgameNefas, Math.max(0, Math.round((nefasByHand * 10) / classSize)), 'endgame nefas, per ten students')
+
+// Per ten students, worked by hand (John's ruling, December 2026): the same conduct costs every class size the same.
+t.eq([endgameNefas(39, 30), endgameNefas(13, 10), endgameNefas(78, 60), endgameNefas(5, 12)], [13, 13, 13, 4], 'nefas per ten: 39 in 30, 13 in 10 and 78 in 60 are all 13; 5 in 12 is 4.17, so 4')
+t.eq([endgameNefas(-19, 10), endgameNefas(0, 30), endgameNefas(10, 0)], [0, 0, 0], 'nefas per ten: never below 0, and 0 for an empty class')
+t.eq([endgameNefas(1, 20), endgameNefas(3, 20), endgameNefas(7, 4)], [1, 2, 18], 'nefas per ten rounds half up: 0.5 is 1, 1.5 is 2, 17.5 is 18')
 t.eq(e.empress, [roster[0].name], 'Margaret held by character 1')
 t.eq(e.patriarchTaken, [roster[1].name], 'patriarch taken by character 2')
 t.eq(e.choniatesHeld, [roster[2].name], 'Choniates held by character 3')

@@ -35,7 +35,9 @@ const MUTANTS = [
   ['legendary at exactly 75%', 'src/core/tally.js', once('if (pct > 75) return 5', 'if (pct >= 75) return 5'), ['check-tally']],
   ['percentages over incidents, not students', 'src/core/tally.js', once('(counts[quality] / classSize)', '(counts[quality] / (classSize * 2))'), ['check-tally']],
   ['Venice threshold halved', 'src/core/tally.js', once('const threshold = 100 * classSize', 'const threshold = 50 * classSize'), ['check-tally', 'check-sim']],
-  ['negative nefas subtracted in the endgame', 'src/core/tally.js', once('endgameNefas: Math.max(0, nefasTotal)', 'endgameNefas: nefasTotal'), ['check-tally']],
+  ['negative nefas subtracted in the endgame', 'src/core/tally.js', once('return Math.max(0, Math.round((nefasTotal * 10) / classSize))', 'return Math.round((nefasTotal * 10) / classSize)'), ['check-tally']],
+  ['endgame nefas is the raw total, as the IM printed it', 'src/core/tally.js', once('return Math.max(0, Math.round((nefasTotal * 10) / classSize))', 'return Math.max(0, nefasTotal)'), ['check-tally']],
+  ['endgame nefas truncated, not rounded', 'src/core/tally.js', once('Math.round((nefasTotal * 10) / classSize)', 'Math.floor((nefasTotal * 10) / classSize)'), ['check-tally']],
   ['a shared choice coded to the wrong quality', 'content/01-petrion.md', once('**A · Violence.** Draw your knife', '**A · Piety.** Draw your knife'), ['check-content']],
   ['a source note removed', 'content/03-great-palace.md', inSection('## G-4 ', '**Source note.**', '**Notes.**'), ['check-content']],
   ['an exclusive prize at position 6', 'content/03-great-palace.md', inSection('## G-6 ', '`marks 100 · fama 0 · nefas 0`', '`marks 100 · fama 0 · nefas 0 · prize: A Silk Hanging`'), ['check-content']],
@@ -44,6 +46,12 @@ const MUTANTS = [
   ['join code refused without its dash', 'src/core/codes.js', once('(\\d)-?([0-9A-Z])$/', '(\\d)-([0-9A-Z])$/'), ['check-codes']],
   ['nefas left in the student page data', 'src/data/sack-student.json', once('"key":"A"', '"key":"A","nefas":1'), ['check-assets']],
   ['a scene with no stop on the map', 'src/data/map.json', once('"S-6": {', '"S-7": {'), ['check-assets']],
+  ['the shipwrecked choose before those outside the walls', 'src/core/session.js', once("...of('fama').sort(byFama), ...of('shipwrecked').sort(byFama)", "...of('shipwrecked').sort(byFama), ...of('fama').sort(byFama)"), ['check-session']],
+  ['lowest fama chooses first', 'src/core/session.js', once('const byFama = (a, b) => b.fama - a.fama', 'const byFama = (a, b) => a.fama - b.fama'), ['check-session']],
+  ['the city entered in reverse order', 'src/core/session.js', once('const byRank = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)', 'const byRank = (a, b) => (b.rank ?? -Infinity) - (a.rank ?? -Infinity)'), ['check-session']],
+  ['a doubled character\'s code goes to the first player', 'src/core/session.js', once('const student = players.find((s) => fits(s) && !next.codes[s.id])', 'const student = players[0] ?? players.find((s) => fits(s) && !next.codes[s.id])'), ['check-session']],
+  ['undo keeps the undone claim\'s code', 'src/core/session.js', once('  delete codes[last.student]\n', ''), ['check-session']],
+  ['an ambiguous part of a name is guessed', 'src/core/session.js', once('else if (part.length === 1) hit = part[0]', 'else if (part.length >= 1) hit = part[0]'), ['check-session']],
   ['content edited but the data file not rebuilt', 'content/02-blachernae.md', inSection('## B-4 ', 'roast meats', 'roast birds'), ['build-content --verify']],
 ]
 

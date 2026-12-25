@@ -96,22 +96,14 @@ The validator holds shared nefas to the range −1 to +2.
 
 ---
 
+### Nefas per ten students (John, 25 December 2026: "yes per ten students")
+- **Endgame nefas = the class total × 10 ÷ class size, rounded, never below 0.** Class size counts every student in the sack, refusers included, as the quality percentages do.
+- **Why:** the IM subtracts the class *total*, which grows with the number of students, so the same behaviour cost a class of 60 five times what it cost a class of 12. Per ten students, a class choosing at random lands near +13 at any size; the gentlest possible class lands at 0; the gravest near +44.
+- **What changes in the IM:** one line of the endgame table. The content is unchanged.
+- **The console** shows the raw total, the class size and the result, so a GM using the printed IM can see where the number came from.
+
+---
+
 ## Proposed: waiting for John
 
-### Nefas and class size
-- **What the IM does:** it subtracts the class's *total* nefas from the endgame score. Total nefas grows with the number of students, so the same behaviour costs a class of 60 five times what it costs a class of 12.
-- **Today's numbers:**
-  - With shared-scene nefas, a class of thirty choosing at random totals about +39.
-  - The IM's own values gave about +9, and the endgame's other terms are single digits.
-  - See docs/BALANCE.md.
-- **Option 1 (Claude's recommendation): nefas per ten students.**
-  - Endgame nefas = the class total × 10 ÷ class size, rounded, and never below 0.
-  - A class choosing at random lands near +13 at any size.
-  - A class choosing the gentlest act in every scene lands at 0, the floor; its raw sum is about −19 per ten students.
-  - A class choosing the gravest act in every scene lands near +44.
-  - Effect: changes one line of the IM's endgame table. The content stays as written.
-- **Option 2: rescale the content.**
-  - Halve the positive nefas in the unique scenes.
-  - Keep shared nefas at ±1, and only for the gravest acts.
-  - Effect: keeps the IM's rule but still punishes large classes.
-- **Option 3: leave both as they are.** The endgame is then nearly always lost on nefas alone.
+Nothing is waiting at the moment.

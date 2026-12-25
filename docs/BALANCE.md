@@ -12,7 +12,7 @@
 
 ## Nefas and class size
 
-The IM subtracts the class total from the endgame score, so the same behaviour costs a class of 60 five times what it costs a class of 12. The last column shows the alternative proposed in docs/RULINGS.md: nefas per ten students, which does not grow with the class.
+The IM subtracts the class total from the endgame score, so the same behaviour costs a class of 60 five times what it costs a class of 12. The last column is what the endgame now uses (John, December 2026): nefas per ten students, which does not grow with the class.
 
 | Students | Class total (IM rule) | Per ten students (proposed) |
 |---|---|---|
