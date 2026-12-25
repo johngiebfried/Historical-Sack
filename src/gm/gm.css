@@ -155,7 +155,10 @@ details.gm-panel:not([open]) { padding-block: 0.6rem; }
 .quality.turned { animation: turn 0.45s ease-out; }
 @keyframes turn { from { transform: rotateY(80deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
 .reveal .gm-check { color: var(--vellum-deep); }
-.deed { max-width: 900px; width: 100%; padding: clamp(1.2rem, 3vw, 2.4rem); display: grid; gap: 0.8rem; }
+.deed { max-width: 1100px; width: 100%; padding: clamp(1.2rem, 3vw, 2.4rem); display: grid; grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2fr); gap: 0.8rem 2rem; align-items: center; }
+.deed-text { display: grid; gap: 0.8rem; }
+.deed-picture { width: 100%; aspect-ratio: 4 / 3; display: block; }
+@media (max-width: 900px) { .deed { grid-template-columns: 1fr; } .deed-picture { max-width: 260px; justify-self: center; } }
 .deed-who { font-size: clamp(1.5rem, 2.6vw, 2.2rem); margin: 0; display: grid; gap: 0.3rem; }
 .deed-factions { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; text-transform: none; letter-spacing: 0; font-size: 1.05rem; color: var(--ink-soft); }
 .deed-choice { margin: 0; font-size: clamp(1.05rem, min(1.8vw, 2.9vh), 1.45rem); font-style: italic; color: var(--ink-soft); }

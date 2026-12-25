@@ -4,13 +4,14 @@
  * name), the silver against what Venice is owed, and then the class's sack
  * drawn on the city. Nefas is never shown here.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { qualityTally, venice, notableDeeds, resultsOf, progressOf, QUALITIES } from '../../core/index.js'
 import { content, roster, map, REGIONS, regionNames, QUALITY_COLOURS, factionOf } from '../store.js'
 import ConsoleMap from '../ConsoleMap.jsx'
 import { revealOverlay } from '../overlays.js'
 import { aggregate } from '../derive.js'
 import FullScreen from '../FullScreen.jsx'
+import { drawVignette } from '../../play/draw/vignettes.js'
 
 /* What each quality means in the city, for the narration. The band words are the IM's. */
 const MEANING = {
@@ -139,6 +140,8 @@ export default function RevealScreen({ session }) {
             const w = who(d.factions)
             return (
               <article className="deed vellum ink-frame" aria-live="polite">
+                <DeedPicture sceneId={d.sceneId} />
+                <div className="deed-text">
                 <span className="rubric">{d.scene} &middot; deed <span className="tally">{Math.min(deed, deeds.length - 1) + 1}</span> of <span className="tally">{deeds.length}</span></span>
                 <p className="deed-who display">
                   {w.head}
@@ -148,6 +151,7 @@ export default function RevealScreen({ session }) {
                 </p>
                 <p className="deed-choice">{d.choice}</p>
                 <p className="deed-outcome">{d.outcome}</p>
+                </div>
               </article>
             )
           })()}
@@ -238,4 +242,18 @@ function ringAt(stop) {
     ctx.beginPath(); ctx.arc(X(stop.x), Y(stop.z), r + 5, 0, Math.PI * 2)
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(247,238,217,0.9)'; ctx.stroke()
   }
+}
+
+/** The scene's drawing, the same one the student saw on the leaf. */
+function DeedPicture({ sceneId }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const c = ref.current
+    const draw = () => drawVignette(c, map.stops[sceneId]?.kind ?? 'house', sceneId.charCodeAt(2))
+    draw()
+    const ro = new ResizeObserver(draw)
+    ro.observe(c)
+    return () => ro.disconnect()
+  }, [sceneId])
+  return <canvas className="deed-picture" ref={ref} aria-hidden="true" />
 }
