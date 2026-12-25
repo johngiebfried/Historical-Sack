@@ -26,6 +26,7 @@ There is no server. Everything travels in short codes. Once a page has loaded, i
 | `src/styles/`, `src/fonts/` | The manuscript look shared with the siege, and the bundled MedievalSharp (OFL), cut to the characters the content uses |
 | `scripts/` | Build, checks, the whole-sack simulation, the mutation suite, the balance report |
 | `docs/RULINGS.md` | Every decision and who made it. **Read before changing a rule** |
+| `docs/RUNNING_THE_SACK.md` | How a GM runs the sack with these tools, start to finish, and what to do when something goes wrong. A draft for the pilot; it becomes the IM appendix |
 | `docs/BALANCE.md` | What the current numbers add up to. Regenerate with `npm run balance` |
 
 ## Running it
